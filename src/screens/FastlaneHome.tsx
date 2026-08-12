@@ -32,29 +32,29 @@ const HERO = {
   eyebrow: 'Procurement platform',
   title: 'Vendor onboarding, verified at the speed of trust.',
   subtitle:
-    "Fastlane powers global onboarding, compliance, and verification for the world's most rigorous procurement teams — one record per supplier, from invite to first payment.",
+    'From invite to a ready-to-transact supplier — fast onboarding with full visibility at every step. GST, PAN and bank details are confirmed at source, one record per supplier.',
 };
 
 const FEATURES: Feature[] = [
   {
-    icon: 'fingerprint',
-    title: 'Identity verification',
-    description: 'Automated KYC / AML checks across 190+ countries with institutional-grade accuracy.',
+    icon: 'badge',
+    title: 'GSTIN-verified identity',
+    description: 'Enter just your GSTIN — company name and PAN come straight from the GST Network.',
   },
   {
     icon: 'account_balance',
-    title: 'Bank confirmation',
-    description: 'Direct integrations validate settlement accounts before the first payment leaves.',
+    title: 'Bank confirmed at source',
+    description: 'Account holder and IFSC are checked with the bank before the first payment.',
   },
   {
     icon: 'fact_check',
-    title: 'Compliance automation',
-    description: 'Continuous monitoring of tax documents, sanctions, and regulatory status.',
+    title: 'Documents in one flow',
+    description: 'GST, PAN, incorporation and Udyam/MSME — collected and reviewed in one guided step.',
   },
   {
-    icon: 'bolt',
-    title: 'Onboard in days',
-    description: 'A guided, resumable flow that gets vendors from invite to approved in under a week.',
+    icon: 'timeline',
+    title: 'Visible end to end',
+    description: 'Track every application from invite to approved — no email ping-pong.',
   },
 ];
 
@@ -66,11 +66,12 @@ const PORTAL_INSIDE = [
   { icon: 'support_agent', text: 'Dedicated vendor support' },
 ];
 
+// Capability-based confidence signals — no usage metrics we can't stand behind.
 const STATS: Stat[] = [
-  { icon: 'verified', value: '98.4%', label: 'of Northwind vendors onboard within 5 business days' },
-  { icon: 'public', value: '190+', label: 'countries covered by automated KYC / AML checks' },
-  { icon: 'verified_user', value: 'SOC 2 · GDPR', label: 'enterprise-grade security and data residency' },
-  { icon: 'support_agent', value: '24 / 7', label: 'vendor support from procurement specialists' },
+  { icon: 'verified', value: 'GST + PAN', label: 'Company identity read straight from the GST Network' },
+  { icon: 'account_balance', value: 'At source', label: 'Bank details confirmed with the bank, not self-declared' },
+  { icon: 'timeline', value: 'Real time', label: 'Full visibility on every application, invite to approved' },
+  { icon: 'history_edu', value: 'Audit-ready', label: 'Every action captured on an immutable trail' },
 ];
 
 const FOOTER_COLUMNS: FooterColumn[] = [
@@ -259,7 +260,7 @@ export default function FastlaneHome() {
       <section id="trust" className="w-full border-y border-border-hairline bg-surface-pure">
         <div className="mx-auto w-full max-w-6xl px-margin-mobile md:px-margin-desktop py-16 md:py-20">
           <h2 className="mb-10 text-display-h1-mobile md:text-display-h1 text-text-near-black [text-wrap:balance]">
-            Trusted by rigorous procurement teams.
+            Confidence, built into every step.
           </h2>
           <div className="grid grid-cols-1 gap-x-gutter gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
             {STATS.map((s) => (
@@ -288,8 +289,8 @@ export default function FastlaneHome() {
                 <span className="text-headline-md text-inverse-on-surface">Fastlane</span>
               </div>
               <p className="max-w-xs text-body-base text-inverse-on-surface/70">
-                The speed of trust in procurement. Onboarding, compliance, and verification for the world's most
-                rigorous procurement teams.
+                The speed of trust in procurement. Verified vendor onboarding — from invite to a ready-to-transact
+                record, with full visibility at every step.
               </p>
             </div>
 
@@ -315,7 +316,7 @@ export default function FastlaneHome() {
               © 2026 Fastlane. All rights reserved.
             </p>
             <div className="flex items-center gap-2">
-              {['SOC 2 Type II', 'GDPR', 'ISO 27001'].map((badge) => (
+              {['GST-verified', 'Bank-confirmed', 'Audit trail'].map((badge) => (
                 <span
                   key={badge}
                   className="rounded-full border border-inverse-on-surface/20 px-3 py-1 text-metadata text-inverse-on-surface/70"
