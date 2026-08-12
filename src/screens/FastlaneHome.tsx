@@ -1,7 +1,7 @@
 // FastlaneHome — marketing/landing home for the Fastlane procurement platform.
 // Full-bleed immersive landing: overlaid nav + gradient hero, a value-prop row, the
 // single Northwind Traders portal (→ portal-chooser, preserving the sign-in spine),
-// a trust band, and a multi-column footer. Bespoke full-width layout (not CenteredShell)
+// a trust band, and a multi-column footer. Bespoke full-width layout (not the shared shells)
 // so the hero can bleed edge-to-edge; PoweredBy is kept at the very bottom.
 
 import { useNavigate } from 'react-router-dom';

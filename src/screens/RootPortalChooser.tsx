@@ -13,7 +13,7 @@ const CHOOSER_POINTS = [
  * Root Portal Chooser — converted from the Stitch "Vendor onboarding" portal chooser screen.
  * Archetype: entry / routing page — pick which portal to sign in through (Staff vs Suppliers).
  * Centered header + a two-up grid of large clickable choice Cards, each routing via react-router.
- * Composes the shared component library (CenteredShell, Card, Icon).
+ * Composes the shared component library (AuthShell split-panel, Card, Icon).
  */
 
 // --- Types & data (would come from your API layer) ------------------------

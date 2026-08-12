@@ -2,7 +2,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
-import { CenteredShell } from '../components/shells/CenteredShell';
+import { AuthShell } from '../components/shells/AuthShell';
+
+const DECLINED_POINTS = [
+  { icon: 'undo', text: 'A declined invitation can be re-issued anytime' },
+  { icon: 'support_agent', text: 'Procurement support is a message away' },
+];
 
 /**
  * Invitation Declined — terminal confirmation for a supplier who declined their
@@ -17,14 +22,14 @@ export default function InvitationDeclined() {
   const company = (useLocation().state as { company?: string } | null)?.company;
 
   return (
-    <CenteredShell
-      footer={
-        <footer className="w-full py-8 mt-auto flex flex-col items-center justify-center text-center px-margin-mobile">
-          <p className="text-metadata text-text-faint">© 2026 Northwind Traders. All rights reserved.</p>
-        </footer>
-      }
+    <AuthShell
+      portalLabel="Supplier portal"
+      title="Northwind Traders supplier onboarding."
+      subtitle="Changed your mind? A declined invitation can be re-issued by your procurement contact at any time."
+      points={DECLINED_POINTS}
+      footer={<p className="text-metadata text-text-faint">© 2026 Northwind Traders. All rights reserved.</p>}
     >
-      <Card className="w-full p-8 md:p-10 flex flex-col items-center text-center">
+      <Card className="w-full max-w-md p-8 md:p-10 flex flex-col items-center text-center">
         <div className="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center mb-6 border border-border-hairline">
           <Icon name="cancel" className="text-secondary text-4xl" />
         </div>
@@ -58,6 +63,6 @@ export default function InvitationDeclined() {
           </p>
         </div>
       </Card>
-    </CenteredShell>
+    </AuthShell>
   );
 }

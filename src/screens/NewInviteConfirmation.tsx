@@ -4,7 +4,13 @@ import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Field } from '../components/Field';
 import { Button } from '../components/Button';
-import { CenteredShell } from '../components/shells/CenteredShell';
+import { AuthShell } from '../components/shells/AuthShell';
+
+const SENT_POINTS = [
+  { icon: 'mail', text: 'Vendor receives a secure onboarding link' },
+  { icon: 'timeline', text: 'Track progress in Invitations Management' },
+  { icon: 'verified', text: 'GST & bank verification built in' },
+];
 
 /**
  * New Invite Confirmation — the staff-side "invitation sent" confirmation, shown
@@ -99,15 +105,14 @@ export default function NewInviteConfirmation() {
   ];
 
   return (
-    <CenteredShell
-      maxWidth="form"
-      footer={
-        <footer className="w-full py-8 mt-auto flex flex-col items-center justify-center text-center px-margin-mobile">
-          <p className="text-metadata text-text-faint">{CONTENT.copyright}</p>
-        </footer>
-      }
+    <AuthShell
+      portalLabel="Staff portal"
+      title="Invitation on its way."
+      subtitle="The vendor gets a secure link to begin onboarding — you can track it end to end."
+      points={SENT_POINTS}
+      footer={<p className="text-metadata text-text-faint">{CONTENT.copyright}</p>}
     >
-      <div className="w-full flex flex-col items-center gap-8">
+      <div className="w-full max-w-max-width-form flex flex-col items-center gap-8">
         <SuccessHero company={company} />
         <RequestDetailsCard rows={rows} />
 
@@ -120,6 +125,6 @@ export default function NewInviteConfirmation() {
           </Button>
         </div>
       </div>
-    </CenteredShell>
+    </AuthShell>
   );
 }

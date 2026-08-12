@@ -2,7 +2,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
-import { CenteredShell } from '../components/shells/CenteredShell';
+import { AuthShell } from '../components/shells/AuthShell';
+
+const EXPIRED_POINTS = [
+  { icon: 'schedule', text: 'Invitation links expire after 7 days' },
+  { icon: 'forward_to_inbox', text: 'Your procurement contact can re-issue one anytime' },
+];
 
 /**
  * Invitation Expired — converted from the Stitch "Invitation Expired" screen.
@@ -39,14 +44,14 @@ export default function InvitationExpired() {
   // Optional: the vendor whose invitation expired, passed from the sign-in picker.
   const company = (useLocation().state as { company?: string } | null)?.company;
   return (
-    <CenteredShell
-      footer={
-        <footer className="w-full py-8 mt-auto flex flex-col items-center justify-center text-center px-margin-mobile">
-          <p className="text-metadata text-text-faint">{CONTENT.copyright}</p>
-        </footer>
-      }
+    <AuthShell
+      portalLabel="Supplier portal"
+      title="Northwind Traders supplier onboarding."
+      subtitle="Invitations are time-limited to keep onboarding secure — a fresh one is easy to request."
+      points={EXPIRED_POINTS}
+      footer={<p className="text-metadata text-text-faint">{CONTENT.copyright}</p>}
     >
-      <Card className="w-full p-8 md:p-10 flex flex-col items-center text-center">
+      <Card className="w-full max-w-md p-8 md:p-10 flex flex-col items-center text-center">
         <div className="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center mb-6 border border-border-hairline">
           <Icon name={CONTENT.icon} className="text-secondary text-4xl" />
         </div>
@@ -78,6 +83,6 @@ export default function InvitationExpired() {
           </p>
         </div>
       </Card>
-    </CenteredShell>
+    </AuthShell>
   );
 }

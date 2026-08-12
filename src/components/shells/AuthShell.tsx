@@ -22,7 +22,10 @@ interface AuthShellProps {
   portalLabel?: string;
   title?: string;
   subtitle?: string;
+  /** Panel trust points; pass `[]` for a calm, point-less panel (terminal states). */
   points?: TrustPoint[];
+  /** Optional small print rendered under the content column (e.g. a copyright line). */
+  footer?: ReactNode;
 }
 
 const DEFAULT_POINTS: TrustPoint[] = [
@@ -66,6 +69,7 @@ export function AuthShell({
   title = 'Onboarding, verified end to end.',
   subtitle,
   points = DEFAULT_POINTS,
+  footer,
 }: AuthShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans lg:flex-row">
@@ -81,16 +85,18 @@ export function AuthShell({
         <div className="relative flex flex-col gap-6">
           <h2 className="max-w-sm text-display-h1 text-on-primary [text-wrap:balance]">{title}</h2>
           {subtitle && <p className="max-w-sm text-body-base leading-relaxed text-primary-fixed">{subtitle}</p>}
-          <ul className="mt-2 flex flex-col gap-3.5">
-            {points.map((p) => (
-              <li key={p.text} className="flex items-center gap-3 text-primary-fixed">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-on-primary/10 text-on-primary">
-                  <Icon name={p.icon} className="text-[18px]" />
-                </span>
-                <span className="text-body-base">{p.text}</span>
-              </li>
-            ))}
-          </ul>
+          {points.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-3.5">
+              {points.map((p) => (
+                <li key={p.text} className="flex items-center gap-3 text-primary-fixed">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-on-primary/10 text-on-primary">
+                    <Icon name={p.icon} className="text-[18px]" />
+                  </span>
+                  <span className="text-body-base">{p.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="relative flex items-center gap-1.5 text-metadata text-primary-fixed-dim">
@@ -104,11 +110,14 @@ export function AuthShell({
         <PortalWordmark label={portalLabel} onDark />
       </div>
 
-      {/* Content column — form / chooser */}
+      {/* Content column — form / chooser (min-h-full centers when short, scrolls when tall) */}
       <main className="flex flex-1 flex-col overflow-y-auto">
-        <div className="flex flex-1 items-center justify-center p-margin-mobile md:p-margin-desktop">
+        <div className="flex min-h-full flex-col items-center justify-center p-margin-mobile md:p-margin-desktop">
           {children}
         </div>
+        {footer && (
+          <div className="mx-auto w-full max-w-2xl shrink-0 px-margin-mobile pb-8 text-center">{footer}</div>
+        )}
         <PoweredBy className="shrink-0 lg:hidden" />
       </main>
     </div>

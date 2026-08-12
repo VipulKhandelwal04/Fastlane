@@ -4,13 +4,13 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Field } from '../components/Field';
-import { CenteredShell } from '../components/shells/CenteredShell';
+import { AuthShell } from '../components/shells/AuthShell';
 import { INVITATION } from '../data/invitation';
 
 /**
  * Invitation Landing — converted from the Stitch "Invitation Landing" screen.
  * Archetype: invitation landing — brand, who invited them, what happens next, Accept / Decline.
- * Uses the shared component library (CenteredShell + Card + Badge + Field + Button).
+ * Uses the shared component library (AuthShell split-panel + Card + Badge + Field + Button).
  */
 
 // --- Types & data (would come from your API layer) ------------------------
@@ -60,15 +60,15 @@ export default function InvitationLanding() {
   const startRegistration = () => navigate('/onboarding/company');
 
   return (
-    <CenteredShell
-      maxWidth="supplier"
+    <AuthShell
+      portalLabel="Supplier portal"
+      title="You're invited to onboard with Northwind Traders."
+      subtitle="Register as an approved supplier — it takes about 10–15 minutes and needs only basic company documentation."
       footer={
-        <footer className="w-full max-w-max-width-supplier mx-auto px-margin-mobile pb-margin-desktop">
-          <p className="text-center text-metadata text-text-faint border-t border-border-hairline pt-6">
-            This invitation was sent to {INVITATION.email}. If you are not the correct person to
-            handle this, please forward this email to the appropriate contact within your organization.
-          </p>
-        </footer>
+        <p className="text-metadata text-text-faint border-t border-border-hairline pt-6">
+          This invitation was sent to {INVITATION.email}. If you are not the correct person to handle this, please
+          forward it to the appropriate contact within your organization.
+        </p>
       }
     >
       <div className="w-full max-w-max-width-supplier flex flex-col gap-12">
@@ -170,6 +170,6 @@ export default function InvitationLanding() {
           </Button>
         </div>
       </div>
-    </CenteredShell>
+    </AuthShell>
   );
 }
