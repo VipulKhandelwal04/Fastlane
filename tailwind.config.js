@@ -75,7 +75,8 @@ export default {
         'status-amber': '#a16207',
         'status-red': '#b91c1c',
       },
-      borderRadius: { DEFAULT: '0.25rem', lg: '0.5rem', xl: '0.75rem', full: '9999px' },
+      // Soft shape language — no hard corners on interactive elements.
+      borderRadius: { DEFAULT: '0.5rem', lg: '0.75rem', xl: '1rem', '2xl': '1.25rem', full: '9999px' },
       spacing: {
         'grid-unit': '4px',
         gutter: '24px',
@@ -100,7 +101,11 @@ export default {
         metadata: ['12px', { lineHeight: '16px', fontWeight: '400' }],
         'status-label': ['12px', { lineHeight: '12px', fontWeight: '600' }],
       },
-      boxShadow: { card: '0px 4px 20px rgba(0, 0, 0, 0.05)' },
+      // One subtle elevation tier + a hover lift (Airbnb-style; hairlines do most separation).
+      boxShadow: {
+        card: '0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05)',
+        'card-hover': '0 2px 8px rgba(0, 0, 0, 0.06), 0 14px 28px rgba(0, 0, 0, 0.08)',
+      },
       keyframes: {
         shake: {
           '0%, 100%': { transform: 'translateX(0)' },
