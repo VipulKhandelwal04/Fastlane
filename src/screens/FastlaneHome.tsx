@@ -288,8 +288,8 @@ export default function FastlaneHome() {
                 <span className="text-headline-md text-inverse-on-surface">Fastlane</span>
               </div>
               <p className="max-w-xs text-body-base text-inverse-on-surface/70">
-                The speed of trust in procurement. Onboarding, compliance, and verification for Northwind Global
-                Operations.
+                The speed of trust in procurement. Onboarding, compliance, and verification for the world's most
+                rigorous procurement teams.
               </p>
             </div>
 
@@ -312,7 +312,7 @@ export default function FastlaneHome() {
           {/* Bottom bar */}
           <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-inverse-on-surface/15 pt-6 sm:flex-row">
             <p className="text-metadata text-inverse-on-surface/60">
-              © 2026 Northwind Fastlane. All rights reserved.
+              © 2026 Fastlane. All rights reserved.
             </p>
             <div className="flex items-center gap-2">
               {['SOC 2 Type II', 'GDPR', 'ISO 27001'].map((badge) => (
