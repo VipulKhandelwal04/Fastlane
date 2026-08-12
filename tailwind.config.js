@@ -63,7 +63,7 @@ export default {
         outline: '#8f8f8f',
         'outline-variant': '#d6d3d0',
         'text-near-black': '#222222',
-        'text-faint': '#929292',
+        'text-faint': '#6f6f6f',
         'border-hairline': '#e7e5e1',
         'border-strong': '#d6d3d0',
         // --- Semantic status (kept distinct from the accent) ---
