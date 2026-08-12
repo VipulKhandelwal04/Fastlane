@@ -10,11 +10,11 @@ import type { BadgeTone } from '../components/Badge';
  */
 
 export const REQUEST_STAGES = [
-  { key: 'submitted', label: 'Request raised', icon: 'edit_note', hint: 'You submitted the product request' },
-  { key: 'picked', label: 'Picked by Sourcing', icon: 'assignment_ind', hint: 'Procurement picked it up' },
-  { key: 'invited', label: 'Invitation sent', icon: 'send', hint: 'Vendor invited to onboard' },
-  { key: 'onboarding', label: 'Supplier onboarding', icon: 'fact_check', hint: 'Vendor completing review' },
-  { key: 'approved', label: 'Approved · Vendor ID', icon: 'verified', hint: 'Ready to raise the PO in ERP' },
+  { key: 'submitted', label: 'Request raised', shortLabel: 'Req Raised', icon: 'edit_note', hint: 'You submitted the product request' },
+  { key: 'picked', label: 'Picked by Sourcing', shortLabel: 'With Sourcing', icon: 'assignment_ind', hint: 'Procurement picked it up' },
+  { key: 'invited', label: 'Invitation sent', shortLabel: 'Invited', icon: 'send', hint: 'Vendor invited to onboard' },
+  { key: 'onboarding', label: 'Supplier onboarding', shortLabel: 'Onboarding', icon: 'fact_check', hint: 'Vendor completing review' },
+  { key: 'approved', label: 'Approved · Vendor ID', shortLabel: 'Approved', icon: 'verified', hint: 'Ready to raise the PO in ERP' },
 ] as const;
 
 export type StageKey = (typeof REQUEST_STAGES)[number]['key'];

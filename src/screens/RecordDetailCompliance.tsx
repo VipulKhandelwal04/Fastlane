@@ -3,6 +3,23 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ROLE_DEFS, useRole, canSeeTab, canSeeBankDetails, type AppRole } from '../data/roles';
 import { useOnboarding } from '../data/onboardingProgress';
 import { DOC_TYPES, docLabel } from '../data/documents';
+import {
+  RECORDS,
+  DEFAULT_RECORD,
+  TRACK_ORDER,
+  TEAM_MEMBERS,
+  allTracksApproved,
+  formatOverdue,
+  escalationLevelFor,
+  type RecordData,
+  type DocStatus,
+  type CheckStatus,
+  type ReviewDecision,
+  type TicketStatus,
+  type TrackLabel,
+  type TrackState,
+  type StageState,
+} from '../data/records';
 import { Icon } from '../components/Icon';
 import { Card } from '../components/Card';
 import { Badge, type BadgeTone } from '../components/Badge';
@@ -25,115 +42,9 @@ import { AppShell } from '../components/shells/AppShell';
  * supplier reads as done rather than mid-review.
  */
 
-// --- Types ----------------------------------------------------------------
+// --- Local UI-only types (record data + shared types live in data/records.ts) --
 
-type DocStatus = 'Verified' | 'In Review' | 'Missing';
-type ApprovalState = 'done' | 'current' | 'locked';
-type StageState = 'done' | 'current' | 'upcoming';
-type TrackState = 'approved' | 'in_review' | 'pending';
-type TrackLabel = 'Compliance' | 'Finance' | 'Legal';
-
-interface DocumentRow {
-  type: string;
-  icon: string;
-  uploaded: string;
-  status: DocStatus;
-}
-
-interface BankField {
-  label: string;
-  value: string;
-  mono?: boolean;
-}
-
-type CheckStatus = 'Verified' | 'Failed' | 'Pending';
-interface VerificationCheck {
-  label: string;
-  method: string;
-  status: CheckStatus;
-  checkedAt: string;
-}
-
-type ReviewDecision = 'Approved' | 'Pending' | 'Blocked';
-interface ReviewNote {
-  team: TrackLabel;
-  reviewer: string;
-  decision: ReviewDecision;
-  note: string;
-  at: string;
-}
-
-/**
- * Internal note — staff-to-staff discussion on a record, scoped to the reviewing
- * teams. This is NOT vendor-facing: all communication WITH the supplier happens in
- * the Support section via the ticketing system.
- */
-interface CommMessage {
-  team: TrackLabel;
-  name: string;
-  at: string;
-  body: string;
-}
-
-type TicketStatus = 'Open' | 'Answered' | 'Closed';
-interface SupportTicket {
-  id: string;
-  subject: string;
-  status: TicketStatus;
-  updated: string;
-}
-
-interface EvidenceItem {
-  label: string;
-  kind: string;
-  source: string;
-  date: string;
-  icon: string;
-}
-
-interface HistoryEntry {
-  at: string;
-  actor: string;
-  event: string;
-}
-
-interface TimelineEvent {
-  time: string;
-  text: string;
-  current?: boolean;
-}
-
-/** Everything that varies from one supplier's record to another. */
-interface RecordData {
-  ref: string;
-  name: string;
-  legalName: string;
-  status: string;
-  statusTone: BadgeTone;
-  approved: boolean;
-  vendorId: string | null;
-  gstin: string;
-  pan: string;
-  category: string;
-  turnoverBand: string;
-  raisedOn: string;
-  /** Onboarding duration: submitted→approved for approved records, else elapsed. */
-  onboarding: { label: string; value: string };
-  reviewer: { name: string; avatar?: string };
-  tracks: Record<TrackLabel, TrackState>;
-  identityMatch: string;
-  bankFields: BankField[];
-  documents: DocumentRow[];
-  verificationChecks: VerificationCheck[];
-  reviewNotes: ReviewNote[];
-  messages: CommMessage[];
-  supportTickets: SupportTicket[];
-  evidence: EvidenceItem[];
-  history: HistoryEntry[];
-  timeline: TimelineEvent[];
-  overviewKpis: { label: string; value: string }[];
-  aiSummary: string;
-}
+type ApprovalState = 'done' | 'current' | 'locked' | 'blocked';
 
 // --- Tone maps ------------------------------------------------------------
 
@@ -175,343 +86,12 @@ const COMPLIANCE_DOCS = [
   { label: 'Incorporation Docs', icon: 'corporate_fare' },
 ];
 
-const REVIEWER_AVATAR =
-  'https://lh3.googleusercontent.com/aida-public/AB6AXuCkuWFXO2LU5Q5zgW8KNgsRfEMYFRRIdjnzrx0YsfuKrVEtLdcRzh578KXpnXX6Z5Inpds2qeopoMdip5zcBKZzlptzI1qqK_Xv_nbI4vlGTb0-5ftmL0OkR3M8EWK7ZoKwRu3JmCNxcZqKLDymgIXa6zcpWnWxIFpBLkjosoceHTKsjedRNdey-1nuuGlilTTWGZilZIz5Qb2lpwfWmh9291AAZ6QyrUioz3v4i4CNgrQEkCK5wSuj';
-
-// --- Records dataset (would come from your API layer) ---------------------
-
-const CONTOSO: RecordData = {
-  ref: 'APP-2024-08924',
-  name: 'Contoso Heavy Industries',
-  legalName: 'Contoso Heavy Industries Pvt Ltd',
-  status: 'In Review',
-  statusTone: 'info',
-  approved: false,
-  vendorId: null,
-  gstin: '27AABCC1234M1Z8',
-  pan: 'AABCC1234M',
-  category: 'Industrial Mfg',
-  turnoverBand: 'Large (>₹250 Cr)',
-  raisedOn: 'Oct 24, 2024',
-  onboarding: { label: 'In review', value: '14 days' },
-  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
-  tracks: { Compliance: 'in_review', Finance: 'approved', Legal: 'in_review' },
-  identityMatch: '98%',
-  bankFields: [
-    { label: 'Bank Name', value: 'HDFC Bank' },
-    { label: 'IFSC Code', value: 'HDFC0001234', mono: true },
-    { label: 'Account Number', value: 'XXXXXX4420', mono: true },
-    { label: 'Account Holder', value: 'Contoso Heavy Industries Pvt Ltd' },
-  ],
-  documents: [
-    { type: 'GST Certificate', icon: 'description', uploaded: 'Oct 24, 2024', status: 'Verified' },
-    { type: 'PAN Card', icon: 'badge', uploaded: 'Oct 24, 2024', status: 'Verified' },
-    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Oct 24, 2024', status: 'In Review' },
-  ],
-  verificationChecks: [
-    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Oct 24, 10:05' },
-    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Oct 24, 10:05' },
-    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Oct 24, 10:12' },
-    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Oct 24, 10:06' },
-    { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
-  ],
-  reviewNotes: [
-    {
-      team: 'Compliance',
-      reviewer: 'Sarah Jenkins',
-      decision: 'Pending',
-      note: 'GSTIN, PAN and legal name verified. The incorporation document is the only open item on the compliance track before it clears.',
-      at: 'Today, 10:42 AM',
-    },
-    {
-      team: 'Finance',
-      reviewer: 'Michael Chen',
-      decision: 'Approved',
-      note: 'Bank account confirmed via NPCI name-match. Account holder name matches the registered legal name.',
-      at: 'Oct 24, 4:10 PM',
-    },
-    {
-      team: 'Legal',
-      reviewer: 'Rahul Menon',
-      decision: 'Pending',
-      note: 'Vendor agreement issued for e-signature. Awaiting the supplier’s signature — running in parallel with the compliance and finance tracks.',
-      at: 'Today, 9:20 AM',
-    },
-  ],
-  messages: [
-    {
-      team: 'Finance',
-      name: 'Michael Chen',
-      at: 'Oct 24, 11:00 AM',
-      body: 'Bank account cleared via NPCI name-match — no exceptions. Finance track approved.',
-    },
-    {
-      team: 'Compliance',
-      name: 'Priya Nair',
-      at: 'Oct 24, 2:30 PM',
-      body: 'Incorporation document is with me for review. Queried the supplier for a clearer scan via Support (TIC-4471); holding compliance sign-off until it lands.',
-    },
-  ],
-  supportTickets: [
-    { id: 'TIC-4471', subject: 'Trouble uploading incorporation document', status: 'Closed', updated: 'Oct 24' },
-    { id: 'TIC-4468', subject: 'GSTIN shows pending verification', status: 'Closed', updated: 'Oct 24' },
-  ],
-  evidence: [
-    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Oct 24', icon: 'verified' },
-    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Oct 24', icon: 'account_balance' },
-    { label: 'GST Certificate.pdf', kind: 'Uploaded document', source: 'Supplier', date: 'Oct 24', icon: 'description' },
-    { label: 'Identity match report', kind: 'KYC report', source: 'Stripe Identity', date: 'Oct 24', icon: 'fingerprint' },
-  ],
-  history: [
-    { at: 'Today, 10:42 AM', actor: 'Sarah Jenkins', event: 'Compliance reviewing incorporation document' },
-    { at: 'Today, 9:20 AM', actor: 'Rahul Menon', event: 'Legal issued vendor agreement for e-signature' },
-    { at: 'Oct 24, 4:10 PM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
-    { at: 'Oct 24, 3:15 PM', actor: 'Supplier', event: 'Incorporation document uploaded' },
-    { at: 'Oct 24, 10:12 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
-    { at: 'Oct 24, 10:05 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
-    { at: 'Oct 24, 9:02 AM', actor: 'System', event: 'Entered Review — compliance, finance and legal tracks opened' },
-    { at: 'Oct 24, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: 'Today, 10:42 AM', text: 'Compliance is reviewing the incorporation document', current: true },
-    { time: 'Today, 9:20 AM', text: 'Legal issued the vendor agreement for e-signature' },
-    { time: 'Oct 24, 4:10 PM', text: 'Finance approved the bank account' },
-  ],
-  overviewKpis: [
-    { label: 'Current stage', value: 'Review' },
-    { label: 'Review tracks', value: '1 / 3 approved' },
-    { label: 'Identity match', value: '98%' },
-    { label: 'Days in review', value: '14' },
-  ],
-  aiSummary:
-    'Contoso Heavy Industries is a large industrial-manufacturing supplier currently under review. Finance has approved the bank account. Two tracks remain in parallel: compliance is reviewing the incorporation document, and legal is awaiting the signed vendor agreement. Final approval is gated on all three.',
-};
-
-const TECHNOVA: RecordData = {
-  ref: 'APP-2024-08815',
-  name: 'TechNova Solutions',
-  legalName: 'TechNova Solutions Ltd',
-  status: 'Active',
-  statusTone: 'success',
-  approved: true,
-  vendorId: 'V-100482',
-  gstin: '27AAACT2727Q1Z7',
-  pan: 'AAACT2727Q',
-  category: 'Information Technology',
-  turnoverBand: 'Mid (₹50–250 Cr)',
-  raisedOn: 'Oct 15, 2024',
-  onboarding: { label: 'Onboarded in', value: '9 days' },
-  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
-  tracks: { Compliance: 'approved', Finance: 'approved', Legal: 'approved' },
-  identityMatch: '99%',
-  bankFields: [
-    { label: 'Bank Name', value: 'ICICI Bank' },
-    { label: 'IFSC Code', value: 'ICIC0000456', mono: true },
-    { label: 'Account Number', value: 'XXXXXX7781', mono: true },
-    { label: 'Account Holder', value: 'TechNova Solutions Ltd' },
-  ],
-  documents: [
-    { type: 'GST Certificate', icon: 'description', uploaded: 'Oct 15, 2024', status: 'Verified' },
-    { type: 'PAN Card', icon: 'badge', uploaded: 'Oct 15, 2024', status: 'Verified' },
-    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Oct 16, 2024', status: 'Verified' },
-  ],
-  verificationChecks: [
-    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Oct 16, 09:40' },
-    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Oct 16, 09:40' },
-    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Oct 17, 11:20' },
-    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Oct 16, 09:41' },
-    { label: 'Incorporation document', method: 'Manual document review', status: 'Verified', checkedAt: 'Oct 20, 15:05' },
-  ],
-  reviewNotes: [
-    {
-      team: 'Compliance',
-      reviewer: 'Sarah Jenkins',
-      decision: 'Approved',
-      note: 'All statutory documents verified. GSTIN, PAN, legal name and incorporation all clear.',
-      at: 'Oct 20, 3:10 PM',
-    },
-    {
-      team: 'Finance',
-      reviewer: 'Michael Chen',
-      decision: 'Approved',
-      note: 'Bank account confirmed via NPCI name-match. No adverse findings.',
-      at: 'Oct 17, 11:30 AM',
-    },
-    {
-      team: 'Legal',
-      reviewer: 'Rahul Menon',
-      decision: 'Approved',
-      note: 'Vendor agreement signed and countersigned. Filed to the contract registry.',
-      at: 'Oct 23, 5:45 PM',
-    },
-  ],
-  messages: [
-    {
-      team: 'Legal',
-      name: 'Rahul Menon',
-      at: 'Oct 23, 5:45 PM',
-      body: 'Signed vendor agreement reviewed and filed to the contract registry. Legal track approved.',
-    },
-    {
-      team: 'Compliance',
-      name: 'Deepa Iyer',
-      at: 'Oct 24, 9:30 AM',
-      body: 'All three tracks cleared. Approving the vendor — Vendor ID V-100482 issued to ERP.',
-    },
-  ],
-  supportTickets: [
-    { id: 'TIC-4402', subject: 'Confirming IFSC on file', status: 'Closed', updated: 'Oct 17' },
-  ],
-  evidence: [
-    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Oct 16', icon: 'verified' },
-    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Oct 17', icon: 'account_balance' },
-    { label: 'Signed vendor agreement.pdf', kind: 'Executed agreement', source: 'DocuSign', date: 'Oct 23', icon: 'gavel' },
-    { label: 'Approval certificate.pdf', kind: 'Onboarding approval', source: 'Northwind', date: 'Oct 24', icon: 'workspace_premium' },
-  ],
-  history: [
-    { at: 'Oct 24, 9:30 AM', actor: 'Deepa Iyer', event: 'Vendor approved — Vendor ID V-100482 issued' },
-    { at: 'Oct 23, 5:45 PM', actor: 'Rahul Menon', event: 'Legal approved signed vendor agreement' },
-    { at: 'Oct 20, 3:10 PM', actor: 'Sarah Jenkins', event: 'Compliance approved statutory documents' },
-    { at: 'Oct 17, 11:30 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
-    { at: 'Oct 16, 9:40 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
-    { at: 'Oct 15, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: 'Oct 24, 9:30 AM', text: 'Vendor approved — Vendor ID V-100482 issued', current: true },
-    { time: 'Oct 23, 5:45 PM', text: 'Legal approved the signed agreement' },
-    { time: 'Oct 20, 3:10 PM', text: 'Compliance cleared statutory documents' },
-  ],
-  overviewKpis: [
-    { label: 'Current stage', value: 'Approved' },
-    { label: 'Review tracks', value: '3 / 3 approved' },
-    { label: 'Identity match', value: '99%' },
-    { label: 'Onboarded in', value: '9 days' },
-  ],
-  aiSummary:
-    'TechNova Solutions is an approved, active IT supplier. All three tracks — compliance, finance and legal — are signed off, and Vendor ID V-100482 has been issued for purchase orders. Onboarding completed in 9 days.',
-};
-
-const GLOBETREK: RecordData = {
-  ref: 'APP-2024-08841',
-  name: 'GlobeTrek Logistics',
-  legalName: 'GlobeTrek Logistics Pvt Ltd',
-  status: 'In Review',
-  statusTone: 'info',
-  approved: false,
-  vendorId: null,
-  gstin: '29AABCG1234K1Z2',
-  pan: 'AABCG1234K',
-  category: 'Freight & Logistics',
-  turnoverBand: 'Small (<₹50 Cr)',
-  raisedOn: 'Nov 02, 2024',
-  onboarding: { label: 'In review', value: '6 days' },
-  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
-  tracks: { Compliance: 'in_review', Finance: 'approved', Legal: 'pending' },
-  identityMatch: '95%',
-  bankFields: [
-    { label: 'Bank Name', value: 'Axis Bank' },
-    { label: 'IFSC Code', value: 'UTIB0002210', mono: true },
-    { label: 'Account Number', value: 'XXXXXX3092', mono: true },
-    { label: 'Account Holder', value: 'GlobeTrek Logistics Pvt Ltd' },
-  ],
-  documents: [
-    { type: 'GST Certificate', icon: 'description', uploaded: 'Nov 02, 2024', status: 'Verified' },
-    { type: 'PAN Card', icon: 'badge', uploaded: 'Nov 02, 2024', status: 'Verified' },
-    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Nov 03, 2024', status: 'In Review' },
-  ],
-  verificationChecks: [
-    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Nov 02, 14:20' },
-    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Nov 02, 14:20' },
-    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Nov 03, 10:05' },
-    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Nov 02, 14:22' },
-    { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
-  ],
-  reviewNotes: [
-    {
-      team: 'Compliance',
-      reviewer: 'Sarah Jenkins',
-      decision: 'Pending',
-      note: 'Incorporation certificate is legible but the registered address differs from the GST record — querying the supplier before clearing.',
-      at: 'Nov 05, 11:15 AM',
-    },
-    {
-      team: 'Finance',
-      reviewer: 'Michael Chen',
-      decision: 'Approved',
-      note: 'Bank account confirmed via NPCI name-match. Account holder matches the legal name.',
-      at: 'Nov 03, 10:20 AM',
-    },
-    {
-      team: 'Legal',
-      reviewer: 'Unassigned',
-      decision: 'Pending',
-      note: 'Vendor agreement not yet issued — held until Compliance resolves the address discrepancy.',
-      at: '—',
-    },
-  ],
-  messages: [
-    {
-      team: 'Finance',
-      name: 'Michael Chen',
-      at: 'Nov 03, 3:10 PM',
-      body: 'Bank account name-match passed. Finance track approved.',
-    },
-    {
-      team: 'Compliance',
-      name: 'Priya Nair',
-      at: 'Nov 05, 11:20 AM',
-      body: 'Registered address on the incorporation certificate differs from the GST record. Raised a query to the supplier via Support (TIC-4490) and requested a re-upload; holding compliance sign-off until resolved. Legal track not opened yet.',
-    },
-  ],
-  supportTickets: [
-    { id: 'TIC-4490', subject: 'Which address should the certificate show?', status: 'Answered', updated: 'Nov 05' },
-  ],
-  evidence: [
-    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Nov 02', icon: 'verified' },
-    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Nov 03', icon: 'account_balance' },
-    { label: 'Incorporation certificate.pdf', kind: 'Uploaded document', source: 'Supplier', date: 'Nov 03', icon: 'description' },
-  ],
-  history: [
-    { at: 'Nov 05, 11:15 AM', actor: 'Sarah Jenkins', event: 'Compliance queried address discrepancy' },
-    { at: 'Nov 03, 10:20 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
-    { at: 'Nov 03, 10:05 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
-    { at: 'Nov 02, 2:20 PM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
-    { at: 'Nov 02, 9:10 AM', actor: 'System', event: 'Entered Review — compliance and finance tracks opened' },
-    { at: 'Nov 02, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: 'Nov 05, 11:15 AM', text: 'Compliance queried an address discrepancy', current: true },
-    { time: 'Nov 03, 10:20 AM', text: 'Finance approved the bank account' },
-    { time: 'Nov 02, 2:20 PM', text: 'GSTIN and PAN verified' },
-  ],
-  overviewKpis: [
-    { label: 'Current stage', value: 'Review' },
-    { label: 'Review tracks', value: '1 / 3 approved' },
-    { label: 'Identity match', value: '95%' },
-    { label: 'Days in review', value: '6' },
-  ],
-  aiSummary:
-    'GlobeTrek Logistics is a freight & logistics supplier under review. Finance has approved the bank account. Compliance has queried an address mismatch on the incorporation certificate; the legal track has not opened yet. Final approval is gated on all three.',
-};
-
-const RECORDS: Record<string, RecordData> = {
-  [CONTOSO.ref]: CONTOSO,
-  [TECHNOVA.ref]: TECHNOVA,
-  [GLOBETREK.ref]: GLOBETREK,
-};
-
-const DEFAULT_RECORD = CONTOSO;
-
 // --- Record context -------------------------------------------------------
 
 const RecordContext = createContext<RecordData>(DEFAULT_RECORD);
 const useRecordData = () => useContext(RecordContext);
 
 // --- Derivations from record state ----------------------------------------
-
-const TRACK_ORDER: TrackLabel[] = ['Compliance', 'Finance', 'Legal'];
-
-const allTracksApproved = (r: RecordData) => TRACK_ORDER.every((t) => r.tracks[t] === 'approved');
 
 // Internal due-diligence fields a requestor doesn't need — they track approval
 // status and pick up the Vendor ID; statutory identifiers and reviewer internals
@@ -542,17 +122,48 @@ function overviewKpis(r: RecordData, role: AppRole): { label: string; value: str
   return role === 'requestor' ? r.overviewKpis.filter((k) => !REQUESTOR_HIDDEN_KPIS.has(k.label)) : r.overviewKpis;
 }
 
-interface Phase {
+/** A workflow node can additionally be 'blocked' — a stalled review track (or a
+ *  document verification gap) that's actively holding the record up, distinct
+ *  from a stage that just hasn't started yet. */
+type WorkflowNodeState = StageState | 'blocked';
+
+interface WorkflowStage {
+  key: string;
   icon: string;
   label: string;
-  state: StageState;
+  state: WorkflowNodeState;
   to?: string;
 }
-function phasesFor(r: RecordData): Phase[] {
+
+/**
+ * The record's full lifecycle as one horizontal spine — Request raised through
+ * Vendor ID issued — so staff see exactly where a supplier sits without
+ * stitching together the phase chip, the track pills and the sidebar approvals
+ * list themselves. A record only reaches this screen once it's been raised,
+ * picked up and invited, so those three always read as done here; Documents
+ * verified, Review, Director sign-off and Vendor ID issued derive live from
+ * the record's actual state.
+ */
+function workflowStagesFor(r: RecordData): WorkflowStage[] {
+  const docsAllVerified = r.documents.every((d) => d.status === 'Verified');
+  const docsAnyMissing = r.documents.some((d) => d.status === 'Missing');
+  const docsState: WorkflowNodeState = docsAllVerified ? 'done' : docsAnyMissing ? 'blocked' : 'current';
+
+  const reviewDone = allTracksApproved(r);
+  const reviewBlocked = TRACK_ORDER.some((t) => r.tracks[t] === 'stalled');
+  const reviewState: WorkflowNodeState = reviewDone ? 'done' : reviewBlocked ? 'blocked' : 'current';
+
+  const signoffState: WorkflowNodeState = r.approved ? 'done' : reviewDone ? 'current' : 'upcoming';
+  const vendorIdState: WorkflowNodeState = r.vendorId ? 'done' : 'upcoming';
+
   return [
-    { icon: 'how_to_reg', label: 'Intake', state: 'done', to: '/queue' },
-    { icon: 'fact_check', label: 'Review', state: r.approved ? 'done' : 'current' },
-    { icon: 'verified', label: 'Approved', state: r.approved ? 'done' : 'upcoming' },
+    { key: 'raised', icon: 'edit_note', label: 'Request raised', state: 'done' },
+    { key: 'picked', icon: 'assignment_ind', label: 'Picked by Sourcing', state: 'done', to: '/queue' },
+    { key: 'invited', icon: 'send', label: 'Invitation sent', state: 'done' },
+    { key: 'documents', icon: 'fact_check', label: 'Documents verified', state: docsState },
+    { key: 'review', icon: 'gavel', label: 'Review', state: reviewState },
+    { key: 'signoff', icon: 'verified', label: 'Director sign-off', state: signoffState },
+    { key: 'vendorid', icon: 'workspace_premium', label: 'Vendor ID issued', state: vendorIdState },
   ];
 }
 
@@ -566,15 +177,22 @@ const TRACK_CAPTION: Record<TrackState, string> = {
   approved: 'Approved',
   in_review: 'In review',
   pending: 'Not started',
+  stalled: 'SLA breached',
+};
+const TRACK_ICON: Record<TrackState, string> = {
+  approved: 'check',
+  in_review: 'hourglass_empty',
+  pending: 'schedule',
+  stalled: 'warning',
 };
 function approvalsFor(r: RecordData): Approval[] {
   const rows: Approval[] = TRACK_ORDER.map((t) => {
     const st = r.tracks[t];
     return {
-      icon: st === 'approved' ? 'check' : st === 'in_review' ? 'hourglass_empty' : 'schedule',
+      icon: TRACK_ICON[st],
       label: t,
       caption: TRACK_CAPTION[st],
-      state: st === 'approved' ? 'done' : 'current',
+      state: st === 'approved' ? 'done' : st === 'stalled' ? 'blocked' : 'current',
     };
   });
   rows.push({
@@ -721,88 +339,290 @@ function recordView(role: AppRole, r: RecordData): RoleView {
 
 // --- Regions --------------------------------------------------------------
 
-function ReviewProgressStrip() {
-  const record = useRecordData();
-  const phaseChip: Record<StageState, string> = {
-    done: 'bg-surface-container-low border-border-hairline text-on-surface-variant',
-    current: 'bg-secondary-container border-secondary-container text-primary font-semibold',
-    upcoming: 'bg-surface-pure border-border-hairline border-dashed text-text-faint',
-  };
-  const trackChip: Record<TrackState, string> = {
-    approved: 'bg-status-green/10 border-status-green/30 text-on-surface',
-    in_review: 'bg-secondary-container border-secondary-container text-primary',
-    pending: 'bg-surface-pure border-border-hairline border-dashed text-text-faint',
-  };
-  const trackMeta: Record<TrackState, { icon: string; iconClass: string; label: string }> = {
-    approved: { icon: 'check_circle', iconClass: 'text-status-green', label: 'Approved' },
-    in_review: { icon: 'hourglass_empty', iconClass: 'text-primary', label: 'In review' },
-    pending: { icon: 'schedule', iconClass: 'text-text-faint', label: 'Awaiting' },
-  };
+const NODE_STYLE: Record<WorkflowNodeState, string> = {
+  done: 'bg-status-green border-status-green text-on-primary',
+  current: 'bg-surface-pure border-primary text-primary',
+  blocked: 'bg-status-red border-status-red text-on-primary animate-pulse',
+  upcoming: 'bg-surface-pure border-border-strong border-dashed text-text-faint',
+};
+const NODE_ICON: Record<WorkflowNodeState, string> = {
+  done: 'check',
+  current: 'hourglass_empty',
+  blocked: 'warning',
+  upcoming: 'more_horiz',
+};
+const NODE_CAPTION: Record<WorkflowNodeState, string> = {
+  done: 'Done',
+  current: 'In progress',
+  blocked: 'Blocked',
+  upcoming: 'Upcoming',
+};
+const NODE_CAPTION_CLASS: Record<WorkflowNodeState, string> = {
+  done: 'text-status-green',
+  current: 'text-primary',
+  blocked: 'text-status-red font-semibold',
+  upcoming: 'text-text-faint',
+};
 
+const TRACK_CHIP: Record<TrackState, string> = {
+  approved: 'bg-status-green/10 border-status-green/30 text-on-surface',
+  in_review: 'bg-secondary-container border-secondary-container text-primary',
+  pending: 'bg-surface-pure border-border-hairline border-dashed text-text-faint',
+  stalled: 'bg-error-container/40 border-status-red/40 text-status-red animate-pulse',
+};
+const TRACK_META: Record<TrackState, { icon: string; iconClass: string; label: string }> = {
+  approved: { icon: 'check_circle', iconClass: 'text-status-green', label: 'Approved' },
+  in_review: { icon: 'hourglass_empty', iconClass: 'text-primary', label: 'In review' },
+  pending: { icon: 'schedule', iconClass: 'text-text-faint', label: 'Not started' },
+  stalled: { icon: 'warning', iconClass: 'text-status-red', label: 'SLA breached' },
+};
+
+/**
+ * The record's full workflow, end to end — one horizontal spine (Request
+ * raised → Vendor ID issued) with the Review stage expanded inline into its
+ * three parallel tracks, each showing a live SLA clock the moment it stalls.
+ * Ported from VendorVault's workflow tracker pattern, adapted to Fastlane's
+ * three-parallel-track review model (VendorVault's per-department "skipped"
+ * lanes don't apply here — Compliance, Finance and Legal always run).
+ */
+function WorkflowTimeline() {
+  const record = useRecordData();
   const navigate = useNavigate();
   const { role } = useRole();
   const myTrack = ROLE_DEFS[role].track;
-  const phases = phasesFor(record);
+  const stages = workflowStagesFor(record);
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Phase spine — the record's overall position. Intake links to the staff queue. */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {phases.map((phase, i) => {
-          const chip = (
-            <div
-              className={`flex items-center gap-2 px-3 py-1.5 border rounded-full text-metadata ${phaseChip[phase.state]} ${
-                phase.to ? 'cursor-pointer hover:border-primary hover:text-primary transition-colors' : ''
-              }`}
-            >
-              <Icon name={phase.icon} className={`text-[16px] ${phase.state === 'done' ? 'text-status-green' : ''}`} />
-              {phase.label}
-              {phase.to && <Icon name="open_in_new" className="text-[14px]" />}
-            </div>
-          );
-          return (
-            <div key={phase.label} className="flex items-center gap-2">
-              {phase.to ? (
-                <button
-                  type="button"
-                  onClick={() => navigate(phase.to!)}
-                  aria-label={`Open ${phase.label} — review this onboarding application in the queue`}
-                >
-                  {chip}
-                </button>
-              ) : (
-                chip
-              )}
-              {i < phases.length - 1 && <div className="w-4 h-px bg-border-strong" />}
-            </div>
-          );
-        })}
+      <div className="overflow-x-auto pb-1">
+        <div className="flex min-w-[760px]">
+          {stages.map((stage, i) => {
+            const prevDone = i > 0 && stages[i - 1].state === 'done';
+            const node = (
+              <div
+                className={`relative z-10 w-8 h-8 rounded-full border-2 flex items-center justify-center ${NODE_STYLE[stage.state]} ${
+                  stage.to ? 'cursor-pointer' : ''
+                }`}
+              >
+                <Icon name={NODE_ICON[stage.state]} fill={stage.state === 'done' || stage.state === 'blocked'} className="text-[16px]" />
+              </div>
+            );
+            return (
+              <div key={stage.key} className="relative flex-1 flex flex-col items-center text-center px-1">
+                {i > 0 && (
+                  <div
+                    className={`absolute top-4 -translate-y-1/2 right-1/2 left-[-50%] h-0.5 ${
+                      prevDone ? 'bg-status-green' : 'bg-border-strong'
+                    }`}
+                  />
+                )}
+                {stage.to ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate(stage.to!)}
+                    aria-label={`Open ${stage.label} — review this onboarding application in the queue`}
+                  >
+                    {node}
+                  </button>
+                ) : (
+                  node
+                )}
+                <span className="mt-2 text-metadata font-semibold text-text-near-black">{stage.label}</span>
+                <span className={`text-metadata ${NODE_CAPTION_CLASS[stage.state]}`}>{NODE_CAPTION[stage.state]}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* The three review tracks — worked in parallel. The current viewer's track is ringed. */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-mono-eyebrow text-text-faint uppercase tracking-widest mr-1">Review · in parallel</span>
-        {TRACK_ORDER.map((label) => {
-          const state = record.tracks[label];
-          const m = trackMeta[state];
-          const isMine = myTrack === label;
-          return (
-            <div
-              key={label}
-              className={`flex items-center gap-1.5 px-3 py-1 border rounded-full text-metadata ${trackChip[state]} ${
-                isMine ? 'ring-2 ring-primary/40' : ''
-              }`}
-            >
-              <Icon name={m.icon} className={`text-[14px] ${m.iconClass}`} />
-              <span className="font-medium">{label}</span>
-              <span className="text-text-faint">·</span>
-              <span>{m.label}</span>
-              {isMine && <span className="ml-1 text-mono-eyebrow text-primary uppercase">You</span>}
-            </div>
-          );
-        })}
+      <div className="rounded-lg border border-border-hairline bg-surface-container-low p-3">
+        <span className="text-mono-eyebrow text-text-faint uppercase tracking-widest">Review · in parallel</span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {TRACK_ORDER.map((label) => {
+            const state = record.tracks[label];
+            const m = TRACK_META[state];
+            const isMine = myTrack === label;
+            const blocker = state === 'stalled' ? record.blocker : undefined;
+            return (
+              <div
+                key={label}
+                className={`flex items-center gap-1.5 px-3 py-1 border rounded-full text-metadata ${TRACK_CHIP[state]} ${
+                  isMine ? 'ring-2 ring-primary/40' : ''
+                }`}
+              >
+                <Icon name={m.icon} className={`text-[14px] ${m.iconClass}`} />
+                <span className="font-medium">{label}</span>
+                <span className="text-text-faint">·</span>
+                {blocker ? (
+                  <span className="font-semibold">SLA breached · {formatOverdue(blocker.slaRemainingMinutes)} over</span>
+                ) : (
+                  <span>{m.label}</span>
+                )}
+                {isMine && <span className="ml-1 text-mono-eyebrow text-primary uppercase">You</span>}
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * SLA-breach banner — a review track went unanswered past its deadline and was
+ * automatically escalated (derived from the track's 'stalled' state in
+ * data/records.ts — the `blocker` narrative always tracks a `stalled` track,
+ * never appears on its own). Sits above the tabs so it stays visible no matter
+ * which tab is open.
+ *
+ * The static `blocker` fields are the automatic, system-generated escalation.
+ * "Reassign" and "Escalate now" below are the manual fallback: they write to
+ * the shared escalation log (useOnboarding) so the action is immediately
+ * reflected here, in the sidebar timeline, the History tab, and the fleet-wide
+ * Escalations queue — not just a local UI flicker.
+ */
+function BlockedBanner() {
+  const record = useRecordData();
+  const { role } = useRole();
+  const { escalationsFor, escalateNow, reassignBlocker } = useOnboarding();
+  const [reassigning, setReassigning] = useState(false);
+  const [reassignee, setReassignee] = useState('');
+  const [showAllActions, setShowAllActions] = useState(false);
+
+  const b = record.blocker;
+  if (!b) return null;
+
+  const actor = `${ROLE_DEFS[role].label} · ${ROLE_DEFS[role].persona}`;
+  const log = escalationsFor(record.ref, b.team);
+  const latest = log[log.length - 1];
+  const currentOwner = latest?.action === 'reassigned' ? latest.detail.replace('Reassigned to ', '') : b.owner;
+
+  // Escalation climbs the chain: L1 (Director) for the first two manual
+  // clicks, then jumps straight to L2 (the team's exec) on the third — no
+  // point re-escalating to the same L1 person a third time. Once at L2
+  // there's nowhere further to go, so the button caps out rather than
+  // spamming identical entries forever.
+  const escalationCount = log.filter((e) => e.action === 'escalated').length;
+  const atCeiling = escalationCount >= 3;
+  const nextLevel = escalationLevelFor(b.team, escalationCount);
+  const latestEscalationLevel = escalationCount > 0 ? escalationLevelFor(b.team, escalationCount - 1) : undefined;
+  const nextAction =
+    latest?.action === 'reassigned'
+      ? `Awaiting response from ${currentOwner}`
+      : latestEscalationLevel
+        ? `Awaiting response from ${latestEscalationLevel.name} (${latestEscalationLevel.title})`
+        : b.nextAction;
+  const alternates = TEAM_MEMBERS[b.team].filter((name) => name !== currentOwner);
+  const visibleLog = showAllActions ? log : log.slice(-1);
+
+  return (
+    <Card as="section" className="border-status-red/30">
+      <div className="flex items-center gap-2 px-5 py-2.5 bg-error-container/30 border-b border-status-red/30 text-status-red">
+        <Icon name="warning" fill className="text-[18px]" />
+        <span className="text-mono-eyebrow font-bold uppercase tracking-widest">Blocked</span>
+      </div>
+      <div className="p-5">
+        <p className="text-body-base text-on-surface">{b.reason}</p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-metadata">
+          <div className="flex items-center gap-1.5">
+            <span className="text-text-faint uppercase">Owner</span>
+            <span className="font-semibold text-on-surface">{currentOwner}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="text-text-faint uppercase">SLA</span>
+            <Badge tone="error" icon="warning">
+              SLA breached · {formatOverdue(b.slaRemainingMinutes)} over
+            </Badge>
+          </div>
+        </div>
+
+        <div className="mt-3 space-y-1 text-metadata text-on-surface-variant">
+          <p>
+            <span className="text-text-faint">System action: </span>
+            {b.systemAction} · {b.systemActionAt}
+          </p>
+          {visibleLog.map((entry, i) => (
+            <p key={i} className="text-primary">
+              <span className="text-text-faint">Manual action: </span>
+              {entry.detail} · {entry.actor} · {entry.at}
+            </p>
+          ))}
+          {log.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setShowAllActions((v) => !v)}
+              className="text-metadata text-secondary hover:text-primary underline"
+            >
+              {showAllActions ? 'Show latest action only' : `View ${log.length - 1} earlier action${log.length - 1 === 1 ? '' : 's'}`}
+            </button>
+          )}
+          <p>
+            <span className="text-text-faint">Next action: </span>
+            {nextAction}
+          </p>
+        </div>
+
+        {reassigning ? (
+          <div className="mt-4 flex flex-wrap items-end gap-2">
+            <div className="w-56">
+              <SelectField
+                id="reassign-owner"
+                label="Reassign to"
+                value={reassignee || alternates[0]}
+                onChange={(e) => setReassignee(e.target.value)}
+                options={alternates.map((name) => ({ value: name, label: name }))}
+              />
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                reassignBlocker(record.ref, b.team, actor, reassignee || alternates[0]);
+                setReassigning(false);
+                setReassignee('');
+              }}
+            >
+              Confirm reassign
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setReassigning(false)}>
+              Cancel
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-4 flex gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setReassigning(true)}>
+              Reassign
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={atCeiling}
+              title={
+                atCeiling
+                  ? `Already escalated to the top of the chain — ${nextLevel.name} (${nextLevel.title}) has been notified.`
+                  : `Escalates to ${nextLevel.name} (${nextLevel.title}, ${nextLevel.level})`
+              }
+              className={atCeiling ? 'opacity-50 cursor-not-allowed' : 'text-status-red border-status-red'}
+              onClick={() => {
+                if (atCeiling) return;
+                const level = nextLevel;
+                const jumpNote = level.level === 'L2' ? ' — skipped straight to L2 after 3 unanswered attempts' : '';
+                escalateNow(
+                  record.ref,
+                  b.team,
+                  actor,
+                  `${level.name} (${level.title}, ${level.level})${jumpNote} · notified via email`,
+                );
+              }}
+            >
+              {atCeiling ? 'Escalated to top of chain' : 'Escalate now'}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Card>
   );
 }
 
@@ -866,7 +686,7 @@ function RecordHeader() {
           ))}
         </div>
 
-        <ReviewProgressStrip />
+        <WorkflowTimeline />
       </div>
     </header>
   );
@@ -1074,6 +894,13 @@ function ApprovalsModule() {
       label: 'text-on-surface-variant',
       caption: 'text-text-faint',
     },
+    blocked: {
+      row: 'bg-error-container/20 border-status-red/30',
+      badge: 'bg-status-red/10',
+      icon: 'text-status-red',
+      label: 'text-status-red',
+      caption: 'text-status-red',
+    },
   };
   return (
     <div>
@@ -1100,15 +927,25 @@ function ApprovalsModule() {
 
 function TimelineModule() {
   const record = useRecordData();
+  const { escalations } = useOnboarding();
+  // Manual escalation-log entries (newest last-added first) sit ahead of the
+  // record's static timeline, so a Reassign/Escalate now action shows up here
+  // immediately instead of only living in the BlockedBanner.
+  const manual = escalations
+    .filter((e) => e.ref === record.ref)
+    .slice()
+    .reverse()
+    .map((e) => ({ time: 'Just now', text: `${e.detail} — ${e.team} track, by ${e.actor}` }));
+  const events = [...manual, ...record.timeline];
   return (
     <div>
       <h4 className="text-mono-eyebrow text-text-faint uppercase mb-4 tracking-widest">Recent Activity</h4>
       <div className="relative border-l border-border-hairline ml-3 space-y-6 pb-4">
-        {record.timeline.map((event, i) => (
+        {events.map((event, i) => (
           <div key={i} className="relative pl-6">
             <div
               className={`absolute left-[-5px] top-1 w-2.5 h-2.5 rounded-full border-2 border-background ${
-                event.current ? 'bg-primary' : 'bg-border-strong'
+                i === 0 ? 'bg-primary' : 'bg-border-strong'
               }`}
             />
             <p className="text-metadata text-text-faint mb-1 tabular-nums">{event.time}</p>
@@ -1553,11 +1390,18 @@ function EvidencePanel() {
 
 function HistoryPanel() {
   const record = useRecordData();
+  const { escalations } = useOnboarding();
+  const manual = escalations
+    .filter((e) => e.ref === record.ref)
+    .slice()
+    .reverse()
+    .map((e) => ({ at: 'Just now', actor: e.actor, event: `${e.detail} — ${e.team} track` }));
+  const history = [...manual, ...record.history];
   return (
     <Card as="section" className="p-6">
       <h3 className="text-headline-md text-on-surface mb-6">Full history</h3>
       <div className="relative border-l border-border-hairline ml-3 space-y-6">
-        {record.history.map((h, i) => (
+        {history.map((h, i) => (
           <div key={i} className="relative pl-6">
             <div
               className={`absolute left-[-5px] top-1.5 w-2.5 h-2.5 rounded-full border-2 border-background ${
@@ -1613,6 +1457,12 @@ export default function RecordDetailCompliance() {
     <RecordContext.Provider value={record}>
       <AppShell activeNav="Suppliers" gate={false}>
         <RecordHeader />
+
+        {record.blocker && (
+          <div className="px-gutter pt-4 max-w-7xl mx-auto w-full">
+            <BlockedBanner />
+          </div>
+        )}
 
         <div className="flex-1 flex flex-col lg:flex-row">
           <div className="flex-1 flex flex-col min-w-0 bg-background">

@@ -212,9 +212,6 @@ export default function FastlaneHome() {
               <a href="#trust" className="hidden text-body-base text-primary-fixed transition-colors hover:text-on-primary sm:inline">
                 Security
               </a>
-              <a href="#" className="hidden text-body-base text-primary-fixed transition-colors hover:text-on-primary sm:inline">
-                Documentation
-              </a>
               <ThemeToggle onDark />
               <button
                 type="button"
@@ -243,13 +240,6 @@ export default function FastlaneHome() {
               >
                 Enter the Northwind Traders portal
               </Button>
-              <a
-                href="#"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-on-primary/25 px-6 py-3.5 text-base font-semibold text-on-primary transition-colors hover:bg-on-primary/10"
-              >
-                <Icon name="description" className="text-[18px]" />
-                View documentation
-              </a>
             </div>
           </div>
         </div>
