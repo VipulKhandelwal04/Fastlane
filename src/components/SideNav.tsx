@@ -251,8 +251,8 @@ export function SideNav({ activeLabel = 'Suppliers' }: { activeLabel?: string })
           N
         </div>
         <div>
-          <div className="text-headline-md text-on-surface">Northwind Internal</div>
-          <div className="text-metadata text-on-surface-variant">Global Operations</div>
+          <div className="text-headline-md text-on-surface">Northwind Traders</div>
+          <div className="text-metadata text-on-surface-variant">Procurement workspace</div>
         </div>
       </Link>
 
