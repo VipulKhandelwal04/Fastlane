@@ -5,11 +5,21 @@ import { Badge, type BadgeTone } from '../components/Badge';
 import { Button } from '../components/Button';
 import { TextField } from '../components/TextField';
 import { AppShell } from '../components/shells/AppShell';
+import { SUPPLIER_ACCOUNTS } from '../data/supplier';
+import { INVITATION } from '../data/invitation';
 
 /**
  * Invitations Management — internal staff view for managing sent supplier invitations.
  * (app-shell + summary stat tiles + invitations table). Uses the shared component library.
+ *
+ * This list stays in sync with the Suppliers Directory: every `Used` invitation is a
+ * company that appears there (its email/record pulled from SUPPLIER_ACCOUNTS so they
+ * can't drift), while `Live`/`Expired` invitations are the ones that correctly have no
+ * supplier record yet. Acme is the same pending invite a supplier sees at /invitation.
  */
+
+/** Pull the canonical supplier account by id so invitee emails/records mirror the directory. */
+const acct = (id: string) => SUPPLIER_ACCOUNTS.find((a) => a.id === id)!;
 
 // --- Types & data (would come from your API layer) ------------------------
 
@@ -53,15 +63,15 @@ const STAT_TILES: StatTile[] = [
   {
     label: 'Expired unused',
     value: '3',
-    caption: 'Re-invite is the right response to exactly these.',
+    caption: 'Lapsed without a response — candidates to re-invite.',
     icon: 'error',
     keyline: 'bg-status-red',
     iconColor: 'text-status-red',
   },
   {
     label: 'Exercised',
-    value: '148',
-    caption: 'Successfully consumed credentials.',
+    value: '231',
+    caption: 'Accepted and onboarded to a supplier record.',
     icon: 'check_circle',
     keyline: 'bg-status-green',
     iconColor: 'text-status-green',
@@ -69,41 +79,53 @@ const STAT_TILES: StatTile[] = [
 ];
 
 const INVITATIONS: Invitation[] = [
+  // Live — Acme is still deciding; correctly has no supplier record yet.
   {
-    ref: 'INV-8492',
-    sentTo: 'alice.chen@apex-mfg.com',
-    purpose: 'Supplier Onboarding',
+    ref: INVITATION.reference, // INV-2024-8992
+    sentTo: INVITATION.email,
+    purpose: 'Supplier onboarding',
     state: 'Live',
-    sentAt: '2024-05-20 14:00',
-    relative: 'in 2 days',
+    sentAt: 'Oct 25, 2024 · 14:00',
+    relative: 'in 3 days',
     relativeTone: 'text-status-amber',
   },
+  // Used — each maps to a live row in the Suppliers Directory.
   {
-    ref: 'INV-8488',
-    sentTo: 'procurement@contoso-heavy.co.in',
-    purpose: 'Supplier Onboarding',
+    ref: 'INV-2024-8841',
+    sentTo: acct('globetrek').email,
+    purpose: 'Supplier onboarding',
     state: 'Used',
-    sentAt: '2024-05-15 09:30',
-    relative: '3 days ago',
+    sentAt: 'Nov 04, 2024 · 10:00',
+    relative: 'exercised',
     relativeTone: 'text-text-faint',
   },
   {
-    ref: 'INV-8470',
-    sentTo: 'admin@global-supply.co',
-    purpose: 'Quarterly Audit Access',
+    ref: 'INV-2024-8924',
+    sentTo: acct('contoso').email,
+    purpose: 'Supplier onboarding',
+    state: 'Used',
+    sentAt: 'Oct 27, 2024 · 09:30',
+    relative: 'exercised',
+    relativeTone: 'text-text-faint',
+  },
+  {
+    ref: 'INV-2024-8815',
+    sentTo: acct('technova').email,
+    purpose: 'Supplier onboarding',
+    state: 'Used',
+    sentAt: 'Oct 18, 2024 · 11:20',
+    relative: 'exercised',
+    relativeTone: 'text-text-faint',
+  },
+  // Expired — Orbit's link lapsed unused; correctly absent from the directory.
+  {
+    ref: acct('orbit').applicationRef, // INV-2024-8994
+    sentTo: acct('orbit').email,
+    purpose: 'Supplier onboarding',
     state: 'Expired',
-    sentAt: '2024-05-10 17:00',
-    relative: '8 days ago',
+    sentAt: 'Oct 27, 2024 · 17:00',
+    relative: 'expired',
     relativeTone: 'text-status-red',
-  },
-  {
-    ref: 'INV-8465',
-    sentTo: 'finance@apex-mfg.com',
-    purpose: 'Payment Portal Setup',
-    state: 'Superseded',
-    sentAt: '2024-05-08 11:15',
-    relative: '10 days ago',
-    relativeTone: 'text-text-faint',
   },
 ];
 

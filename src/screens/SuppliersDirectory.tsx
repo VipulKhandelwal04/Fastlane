@@ -49,7 +49,7 @@ const SUPPLIERS: Supplier[] = [
     name: 'TechNova Solutions Ltd.',
     stage: 'Active',
     applicationRef: 'APP-2024-08815',
-    submittedOn: 'Oct 24, 2024',
+    submittedOn: 'Oct 15, 2024',
     entity: 'Private Limited',
     domain: 'Information Technology',
     gstin: '27AAACT2727Q1Z7',

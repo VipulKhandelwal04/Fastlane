@@ -6,6 +6,8 @@ import { Badge, type BadgeTone } from '../components/Badge';
 import { Button } from '../components/Button';
 import { AiCard } from '../components/AiCard';
 import { AppShell } from '../components/shells/AppShell';
+import { SUPPLIER_ACCOUNTS } from '../data/supplier';
+import { INVITATION } from '../data/invitation';
 
 /**
  * Invitation Detail — the record an invitation row opens to. One data-driven
@@ -63,22 +65,27 @@ const STATE_BADGE: Record<InvState, { tone: BadgeTone; icon: string }> = {
   Superseded: { tone: 'neutral', icon: 'sync' },
 };
 
+/** Pull the canonical supplier account by id so invitee email + onboarding record
+ *  mirror the Suppliers Directory and can't drift out of sync. */
+const acct = (id: string) => SUPPLIER_ACCOUNTS.find((a) => a.id === id)!;
+
 const INVITATIONS: Record<string, InvitationRecord> = {
-  'INV-8492': {
-    ref: 'INV-8492',
-    company: 'Apex Manufacturing',
-    sentTo: 'alice.chen@apex-mfg.com',
-    contactName: 'Alice Chen',
-    purpose: 'Supplier Onboarding',
-    createdOn: 'May 18, 2024 · 14:00',
+  // Live — Acme is the same pending invite a supplier sees at /invitation.
+  [INVITATION.reference]: {
+    ref: INVITATION.reference, // INV-2024-8992
+    company: INVITATION.company,
+    sentTo: INVITATION.email,
+    contactName: 'Purchasing Desk',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Oct 18, 2024 · 14:00',
     createdRel: '2 days ago',
-    expiresOn: 'May 20, 2024 · 14:00',
-    expiresRel: 'in 2 days',
+    expiresOn: 'Oct 25, 2024 · 14:00',
+    expiresRel: 'in 3 days',
     expiresRelTone: 'text-status-amber',
     budget: '₹50,00,000',
     department: 'Industrial Procurement',
     requestedBy: 'Anjali Sharma',
-    linkedPr: 'PR-2024-502',
+    linkedPr: 'PR-2024-512',
     owner: 'Anita Rao',
     state: 'Live',
     aiInsight:
@@ -86,95 +93,129 @@ const INVITATIONS: Record<string, InvitationRecord> = {
     aiRationale: 'Source: Access Logs · High confidence',
     recordRef: null,
     lifecycle: [
-      { label: 'Link clicked', at: 'May 19, 2024 · 14:02', detail: 'IP 103.x.x.x · Mumbai, India', tone: 'active' },
-      { label: 'Email delivered', at: 'May 18, 2024 · 14:15' },
-      { label: 'Invitation issued', at: 'May 18, 2024 · 14:00', detail: 'by anita.rao@northwind.com' },
+      { label: 'Link clicked', at: 'Oct 19, 2024 · 14:02', detail: 'IP 103.x.x.x · Mumbai, India', tone: 'active' },
+      { label: 'Email delivered', at: 'Oct 18, 2024 · 14:15' },
+      { label: 'Invitation issued', at: 'Oct 18, 2024 · 14:00', detail: 'by anita.rao@northwind.com' },
     ],
   },
-  'INV-8488': {
-    ref: 'INV-8488',
-    company: 'Contoso Heavy Industries',
-    sentTo: 'procurement@contoso-heavy.co.in',
-    contactName: 'Procurement Desk',
-    purpose: 'Supplier Onboarding',
-    createdOn: 'May 13, 2024 · 09:30',
-    createdRel: '5 days ago',
-    expiresOn: 'May 20, 2024 · 09:30',
-    expiresRel: '3 days ago',
+  // Used — GlobeTrek: onboarded, now in contract review (see Suppliers Directory).
+  'INV-2024-8841': {
+    ref: 'INV-2024-8841',
+    company: 'GlobeTrek Logistics Pvt. Ltd.',
+    sentTo: acct('globetrek').email,
+    contactName: 'Arjun Nair',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Oct 28, 2024 · 10:00',
+    createdRel: '8 days ago',
+    expiresOn: 'Nov 04, 2024 · 10:00',
+    expiresRel: 'exercised',
+    expiresRelTone: 'text-text-faint',
+    budget: '₹1,20,00,000',
+    department: 'Logistics Procurement',
+    requestedBy: 'Rohan Gupta',
+    linkedPr: 'PR-2024-508',
+    owner: 'Anita Rao',
+    state: 'Used',
+    aiInsight:
+      'The supplier accepted this invitation and completed account creation. Their onboarding record has cleared review and is awaiting contract signature — this invitation is fully exercised.',
+    aiRationale: 'Source: Onboarding events · High confidence',
+    recordRef: acct('globetrek').applicationRef,
+    lifecycle: [
+      { label: 'Invitation used', at: 'Nov 02, 2024 · 09:45', detail: 'Supplier account created · onboarding started', tone: 'active' },
+      { label: 'Link clicked', at: 'Nov 02, 2024 · 09:40', detail: 'IP 49.x.x.x · Bengaluru, India' },
+      { label: 'Email delivered', at: 'Oct 28, 2024 · 10:01' },
+      { label: 'Invitation issued', at: 'Oct 28, 2024 · 10:00', detail: 'by anita.rao@northwind.com' },
+    ],
+  },
+  // Used — Contoso: onboarded, a document re-upload was requested (see Suppliers Directory).
+  'INV-2024-8924': {
+    ref: 'INV-2024-8924',
+    company: 'Contoso Heavy Industries Pvt. Ltd.',
+    sentTo: acct('contoso').email,
+    contactName: 'Meera Rao',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Oct 20, 2024 · 09:30',
+    createdRel: '16 days ago',
+    expiresOn: 'Oct 27, 2024 · 09:30',
+    expiresRel: 'exercised',
     expiresRelTone: 'text-text-faint',
     budget: '₹2,50,00,000',
     department: 'Industrial Procurement',
     requestedBy: 'Rohan Gupta',
-    linkedPr: 'PR-8924',
+    linkedPr: 'PR-2024-503',
     owner: 'Anita Rao',
     state: 'Used',
     aiInsight:
-      'The supplier accepted this invitation and completed account creation. Their onboarding record is now in review — this invitation is fully exercised.',
+      'The supplier accepted this invitation and completed account creation. Their onboarding record is in verification — this invitation is fully exercised.',
     aiRationale: 'Source: Onboarding events · High confidence',
-    recordRef: 'APP-2024-08924',
+    recordRef: acct('contoso').applicationRef,
     lifecycle: [
-      { label: 'Invitation used', at: 'May 15, 2024 · 09:45', detail: 'Supplier account created · onboarding started', tone: 'active' },
-      { label: 'Link clicked', at: 'May 15, 2024 · 09:40', detail: 'IP 49.x.x.x · Pune, India' },
-      { label: 'Email delivered', at: 'May 13, 2024 · 09:31' },
-      { label: 'Invitation issued', at: 'May 13, 2024 · 09:30', detail: 'by anita.rao@northwind.com' },
+      { label: 'Invitation used', at: 'Oct 24, 2024 · 09:45', detail: 'Supplier account created · onboarding started', tone: 'active' },
+      { label: 'Link clicked', at: 'Oct 24, 2024 · 09:40', detail: 'IP 49.x.x.x · Pune, India' },
+      { label: 'Email delivered', at: 'Oct 20, 2024 · 09:31' },
+      { label: 'Invitation issued', at: 'Oct 20, 2024 · 09:30', detail: 'by anita.rao@northwind.com' },
     ],
   },
-  'INV-8470': {
-    ref: 'INV-8470',
-    company: 'Global Supply Co',
-    sentTo: 'admin@global-supply.co',
-    contactName: 'Arjun Kumar',
-    purpose: 'Supplier Onboarding',
-    createdOn: 'May 03, 2024 · 17:00',
-    createdRel: '15 days ago',
-    expiresOn: 'May 10, 2024 · 17:00',
-    expiresRel: '8 days ago',
+  // Used — TechNova: onboarded, approved and active (see Suppliers Directory).
+  'INV-2024-8815': {
+    ref: 'INV-2024-8815',
+    company: 'TechNova Solutions Ltd.',
+    sentTo: acct('technova').email,
+    contactName: 'David Park',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Oct 11, 2024 · 11:00',
+    createdRel: '25 days ago',
+    expiresOn: 'Oct 18, 2024 · 11:00',
+    expiresRel: 'exercised',
+    expiresRelTone: 'text-text-faint',
+    budget: '₹80,00,000',
+    department: 'IT Procurement',
+    requestedBy: 'Anjali Sharma',
+    linkedPr: 'PR-2024-498',
+    owner: 'Anita Rao',
+    state: 'Used',
+    aiInsight:
+      'The supplier accepted this invitation and completed onboarding. Their record is approved and active with a vendor ID issued — this invitation is fully exercised.',
+    aiRationale: 'Source: Onboarding events · High confidence',
+    recordRef: acct('technova').applicationRef,
+    lifecycle: [
+      { label: 'Invitation used', at: 'Oct 15, 2024 · 11:20', detail: 'Supplier account created · onboarding started', tone: 'active' },
+      { label: 'Link clicked', at: 'Oct 15, 2024 · 11:15', detail: 'IP 103.x.x.x · Hyderabad, India' },
+      { label: 'Email delivered', at: 'Oct 11, 2024 · 11:01' },
+      { label: 'Invitation issued', at: 'Oct 11, 2024 · 11:00', detail: 'by anita.rao@northwind.com' },
+    ],
+  },
+  // Expired — Orbit's link lapsed unused; correctly has no supplier record.
+  [acct('orbit').applicationRef]: {
+    ref: acct('orbit').applicationRef, // INV-2024-8994
+    company: 'Orbit Freight',
+    sentTo: acct('orbit').email,
+    contactName: 'Operations Desk',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Oct 20, 2024 · 17:00',
+    createdRel: '16 days ago',
+    expiresOn: 'Oct 27, 2024 · 17:00',
+    expiresRel: 'expired 9 days ago',
     expiresRelTone: 'text-status-red',
-    budget: '₹50,00,000',
+    budget: '₹40,00,000',
     department: 'Logistics Procurement',
     requestedBy: 'Anjali Sharma',
-    linkedPr: 'PR-2024-471',
+    linkedPr: 'PR-2024-495',
     owner: 'Anita Rao',
     state: 'Expired',
     aiInsight:
-      'The vendor clicked the invitation link but did not complete the onboarding process before it expired. It is highly recommended to resend the invitation to re-engage the contact.',
+      'The vendor clicked the invitation link but did not complete onboarding before it expired. It is recommended to resend the invitation to re-engage the contact.',
     aiRationale: 'Rationale: interaction logs show link access without subsequent form submission.',
     recordRef: null,
     lifecycle: [
-      { label: 'Link expired', at: 'May 10, 2024 · 17:00', detail: 'System marked invitation expired after 7 days.', tone: 'danger' },
-      { label: 'Link clicked', at: 'May 05, 2024 · 14:32', detail: 'Vendor accessed the portal from IP 103.11.22.x' },
-      { label: 'Invitation sent', at: 'May 03, 2024 · 17:00', detail: 'Sent by Anita Rao to admin@global-supply.co' },
-    ],
-  },
-  'INV-8465': {
-    ref: 'INV-8465',
-    company: 'Apex Manufacturing',
-    sentTo: 'finance@apex-mfg.com',
-    contactName: 'Finance Desk',
-    purpose: 'Supplier Onboarding',
-    createdOn: 'May 01, 2024 · 11:15',
-    createdRel: '17 days ago',
-    expiresOn: 'May 08, 2024 · 11:15',
-    expiresRel: '10 days ago',
-    expiresRelTone: 'text-text-faint',
-    budget: '₹50,00,000',
-    department: 'Industrial Procurement',
-    requestedBy: 'Anjali Sharma',
-    linkedPr: 'PR-2024-502',
-    owner: 'Anita Rao',
-    state: 'Superseded',
-    aiInsight:
-      'This invitation was replaced by a newer one (INV-8492) sent to the same supplier. It can no longer be used; follow the active invitation instead.',
-    aiRationale: 'Source: Invitation ledger · High confidence',
-    recordRef: null,
-    lifecycle: [
-      { label: 'Invitation superseded', at: 'May 06, 2024 · 10:00', detail: 'Replaced by INV-8492', tone: 'muted' },
-      { label: 'Invitation issued', at: 'May 01, 2024 · 11:15', detail: 'by anita.rao@northwind.com' },
+      { label: 'Link expired', at: 'Oct 27, 2024 · 17:00', detail: 'System marked invitation expired after 7 days.', tone: 'danger' },
+      { label: 'Link clicked', at: 'Oct 22, 2024 · 14:32', detail: 'Vendor accessed the portal from IP 103.11.22.x' },
+      { label: 'Invitation sent', at: 'Oct 20, 2024 · 17:00', detail: `Sent by Anita Rao to ${acct('orbit').email}` },
     ],
   },
 };
 
-const DEFAULT_REF = 'INV-8492';
+const DEFAULT_REF = INVITATION.reference;
 
 // --- Quick actions per state ----------------------------------------------
 
