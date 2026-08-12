@@ -1,7 +1,9 @@
 /**
- * Northwind Operational Clarity — shared design system.
- * Extracted ONCE from the Stitch project's token config and reused by every screen.
- * This is the layer that keeps all converted screens visually consistent.
+ * Fastlane design system — refreshed.
+ * Extracted ONCE and reused by every screen (this is the single layer that keeps
+ * all screens visually consistent). Design language blends Airbnb's craft (warm
+ * near-white canvas, warm-neutral ink, a single accent used scarcely, one subtle
+ * shadow tier, soft radii, generous spacing) with a Headout-leaning indigo voltage.
  */
 import forms from '@tailwindcss/forms';
 
@@ -11,36 +13,40 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#f8f9fb',
-        surface: '#f8f9fb',
+        // --- Warm neutral canvas & surfaces (Airbnb-leaning) ---
+        background: '#fafaf9',
+        surface: '#fafaf9',
         'surface-pure': '#ffffff',
-        'surface-sunken': '#eef1f6',
-        'surface-bright': '#f8f9fb',
-        'surface-dim': '#d9dadc',
-        'surface-tint': '#2151da',
+        'surface-sunken': '#f4f4f2',
+        'surface-bright': '#fafaf9',
+        'surface-dim': '#e4e2df',
+        'surface-tint': '#4f46e5',
         'surface-container-lowest': '#ffffff',
-        'surface-container-low': '#f2f4f6',
-        'surface-container': '#edeef0',
-        'surface-container-high': '#e7e8ea',
-        'surface-container-highest': '#e1e2e4',
-        'surface-variant': '#e1e2e4',
-        primary: '#0037b0',
-        'primary-container': '#1d4ed8',
-        'primary-fixed': '#dce1ff',
-        'primary-fixed-dim': '#b7c4ff',
+        'surface-container-low': '#f6f6f4',
+        'surface-container': '#f0efec',
+        'surface-container-high': '#eae8e4',
+        'surface-container-highest': '#e4e2de',
+        'surface-variant': '#e7e5e2',
+        // --- Accent: indigo voltage (Fastlane blue × Headout purple) ---
+        primary: '#4338ca',
+        'primary-container': '#4f46e5',
+        'primary-fixed': '#e0e7ff',
+        'primary-fixed-dim': '#c7d2fe',
         'on-primary': '#ffffff',
-        'on-primary-container': '#cad3ff',
-        'on-primary-fixed': '#001551',
-        'on-primary-fixed-variant': '#0039b5',
-        'inverse-primary': '#b7c4ff',
-        secondary: '#515f74',
-        'secondary-container': '#d5e3fc',
-        'secondary-fixed': '#d5e3fc',
-        'secondary-fixed-dim': '#b9c7df',
+        'on-primary-container': '#c7d2fe',
+        'on-primary-fixed': '#1e1b4b',
+        'on-primary-fixed-variant': '#3730a3',
+        'inverse-primary': '#c7d2fe',
+        // `secondary` is the muted-grey text role; the -container tints are soft accent surfaces.
+        secondary: '#6a6a6a',
+        'secondary-container': '#eef2ff',
+        'secondary-fixed': '#eef2ff',
+        'secondary-fixed-dim': '#c7d2fe',
         'on-secondary': '#ffffff',
-        'on-secondary-container': '#57657a',
-        'on-secondary-fixed': '#0d1c2e',
-        'on-secondary-fixed-variant': '#3a485b',
+        'on-secondary-container': '#4338ca',
+        'on-secondary-fixed': '#1e1b4b',
+        'on-secondary-fixed-variant': '#3730a3',
+        // --- Tertiary: warm amber accent (unchanged intent) ---
         tertiary: '#7f2500',
         'tertiary-container': '#a73400',
         'tertiary-fixed': '#ffdbcf',
@@ -49,16 +55,18 @@ export default {
         'on-tertiary-container': '#ffc9b7',
         'on-tertiary-fixed': '#390c00',
         'on-tertiary-fixed-variant': '#832700',
-        'on-surface': '#191c1e',
-        'on-surface-variant': '#434655',
-        'inverse-surface': '#2e3132',
-        'inverse-on-surface': '#f0f1f3',
-        outline: '#747686',
-        'outline-variant': '#c4c5d7',
-        'text-near-black': '#0f172a',
-        'text-faint': '#94a3b8',
-        'border-hairline': '#e2e8f0',
-        'border-strong': '#cbd5e1',
+        // --- Ink & lines (warm-neutral, never pure black) ---
+        'on-surface': '#222222',
+        'on-surface-variant': '#3f3f3f',
+        'inverse-surface': '#292524',
+        'inverse-on-surface': '#faf9f7',
+        outline: '#8f8f8f',
+        'outline-variant': '#d6d3d0',
+        'text-near-black': '#222222',
+        'text-faint': '#929292',
+        'border-hairline': '#e7e5e1',
+        'border-strong': '#d6d3d0',
+        // --- Semantic status (kept distinct from the accent) ---
         error: '#ba1a1a',
         'error-container': '#ffdad6',
         'on-error': '#ffffff',
