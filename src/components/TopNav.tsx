@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
+import { ThemeToggle } from './ThemeToggle';
 import { PORTAL_NAV_LINKS } from '../data/nav';
 import { hasSubmitted, useSupplier } from '../data/supplier';
 import { INVITATION } from '../data/invitation';
@@ -53,6 +54,7 @@ export function TopNav({ activeLabel = 'Profile' }: { activeLabel?: string }) {
           })}
         </div>
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           <button className="p-2 text-secondary hover:text-primary transition-colors">
             <Icon name="notifications" />
           </button>

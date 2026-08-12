@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
 import { SIDE_NAV_ITEMS, SIDE_NAV_FOOTER, type SideNavItem } from '../data/nav';
 import { useRole, canSeeNav, ROLE_DEFS, ROLE_ORDER, type AppRole } from '../data/roles';
+import { useTheme } from '../data/theme';
 
 const rowClass = (active: boolean) =>
   `flex items-center gap-3 px-3 py-2 rounded-lg text-body-base transition-colors duration-200 ${
@@ -194,6 +195,36 @@ function ViewAsSwitcher() {
   );
 }
 
+/** Compact light/dark switch, styled as a nav row so it sits naturally in the footer stack. */
+function DarkModeRow() {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
+  return (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className={`${rowClass(false)} w-full justify-between`}
+      aria-pressed={isDark}
+    >
+      <span className="flex items-center gap-3">
+        <Icon name={isDark ? 'dark_mode' : 'light_mode'} />
+        <span>Dark mode</span>
+      </span>
+      <span
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+          isDark ? 'bg-primary-container' : 'bg-surface-container-highest'
+        }`}
+      >
+        <span
+          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface-pure transition-transform ${
+            isDark ? 'translate-x-[18px]' : 'translate-x-[3px]'
+          }`}
+        />
+      </span>
+    </button>
+  );
+}
+
 /** Signed-in identity card + sign-out. RBAC is bound to this identity; a Platform
  *  Admin additionally gets a "View platform as" preview switcher. */
 function SessionFooter() {
@@ -267,6 +298,7 @@ export function SideNav({ activeLabel = 'Suppliers' }: { activeLabel?: string })
         {footerItems.map((item) => (
           <NavNode key={item.label} item={item} activeLabel={activeLabel} pathname={pathname} />
         ))}
+        <DarkModeRow />
         <SessionFooter />
       </div>
     </nav>
