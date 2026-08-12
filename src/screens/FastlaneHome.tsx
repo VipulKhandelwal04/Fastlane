@@ -124,7 +124,7 @@ export default function FastlaneHome() {
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans">
       {/* ============ HERO (full-bleed) ============ */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-br from-[#001551] via-primary to-primary-container text-on-primary">
+      <section className="relative w-full overflow-hidden bg-gradient-to-br from-on-primary-fixed via-primary to-primary-container text-on-primary">
         <HeroTexture />
         {/* soft glow bottom-right */}
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-primary-fixed/20 blur-3xl" />

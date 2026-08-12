@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon } from './Icon';
 
 /**
- * Canonical button. Design MD: solid #1d4ed8 (primary-container) primary,
- * white-on-fill, 8px radius (rounded-lg). One place, three variants.
+ * Canonical button. Solid indigo #4f46e5 (primary-container) primary,
+ * white-on-fill, soft radius (rounded-lg). One place, three variants.
  */
 type Variant = 'primary' | 'secondary' | 'quiet';
 type Size = 'sm' | 'md';
