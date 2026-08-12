@@ -45,11 +45,13 @@ const CATEGORY_OPTIONS: Option[] = [
   { value: 'facilities', label: 'Facilities' },
 ];
 
+// Indian Subcontinent dial codes — this flow onboards vendors across the region.
 const DIAL_CODES: Option[] = [
-  { value: '+91', label: '+91' },
-  { value: '+1', label: '+1' },
-  { value: '+44', label: '+44' },
-  { value: '+65', label: '+65' },
+  { value: '+91', label: '+91' }, // India
+  { value: '+92', label: '+92' }, // Pakistan
+  { value: '+880', label: '+880' }, // Bangladesh
+  { value: '+94', label: '+94' }, // Sri Lanka
+  { value: '+977', label: '+977' }, // Nepal
 ];
 
 const VENDOR_MATCHES: VendorMatch[] = [

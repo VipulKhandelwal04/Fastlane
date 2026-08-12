@@ -56,9 +56,9 @@ const REVIEW_TASKS: ReviewTask[] = [
     vendor: 'SecureSite LLC',
     category: 'Infrastructure',
     gstin: '29AABCS4321M1Z8',
-    entity: 'NW-EMEA',
+    entity: 'NW-IN-W',
     scope:
-      'Scope: Onboarding of a new EMEA facilities supplier operating across the London and Berlin regional offices.',
+      'Scope: Onboarding of a new facilities supplier operating across the Mumbai and Pune regional offices.',
     aiSummary:
       'Company and tax details verified. Awaiting secondary sign-off from the Regional Compliance Lead due to cross-border data handling. Documents complete.',
   },

@@ -83,14 +83,14 @@ const SUPPLIERS: Supplier[] = [
 
 const FILTERS: ParsedFilter[] = [
   { label: 'Domain: IT', tone: 'neutral' },
-  { label: 'Region: Europe', tone: 'neutral' },
+  { label: 'Region: South Asia', tone: 'neutral' },
   { label: 'Status: Active', tone: 'success' },
 ];
 
 // --- Regions --------------------------------------------------------------
 
 function AiSearchCard() {
-  const [query, setQuery] = useState('IT suppliers in Europe with active engagements');
+  const [query, setQuery] = useState('IT suppliers in India with active engagements');
   return (
     <Card accent className="p-6">
       <div className="flex items-start gap-4">

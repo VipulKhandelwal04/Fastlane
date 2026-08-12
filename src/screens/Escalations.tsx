@@ -49,7 +49,7 @@ const FOOTER_LINKS = ['Privacy Policy', 'Terms of Service', 'Compliance', 'Help 
 
 const AI_SUMMARY =
   'Focus on the 3 stalled supplier onboardings for ACME Corp; they are blocking ' +
-  'activation in the European region. Following that, address the exhausted retries on 2 ' +
+  'activation in the western India region. Following that, address the exhausted retries on 2 ' +
   'automated document-verification jobs. The remaining 7 items are minor SLA breaches ' +
   'that can wait until standard review.';
 

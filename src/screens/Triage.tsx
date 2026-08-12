@@ -106,12 +106,12 @@ const MESSAGES: TriageMessage[] = [
   },
   {
     id: 'MSG-1190',
-    subject: 'W-9 refresh for Contoso Heavy Industries',
+    subject: 'PAN refresh for Contoso Heavy Industries',
     status: 'Unmatched',
     category: 'Compliance',
     receivedAt: 'Oct 23, 09:51 UTC',
     from: 'ap@contoso-heavy.com',
-    messageId: '<9f2a=w9refresh@mail.contoso.com>',
+    messageId: '<9f2a=panrefresh@mail.contoso.com>',
     inReplyTo: null,
     auth: [
       { label: 'DKIM', pass: true },

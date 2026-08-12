@@ -112,8 +112,8 @@ function SystemSummaryCard() {
     >
       <p className="text-body-base text-secondary mb-3 leading-relaxed">
         Overall system health is stable with no critical bottlenecks detected in the primary processing queues. Supplier
-        onboarding is proceeding at a normal rate, though European onboarding regions show a slight elevation in median
-        response times over the last 48 hours. No immediate action required.
+        onboarding is proceeding at a normal rate, though onboarding regions in western India show a slight elevation in
+        median response times over the last 48 hours. No immediate action required.
       </p>
       <p className="text-metadata text-text-faint">
         Rationale: Aggregated across 12 sub-systems. Signal data analyzed 2 mins ago. Source: Operations Mesh.

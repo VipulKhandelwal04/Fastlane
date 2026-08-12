@@ -71,7 +71,7 @@ const TICKETS: Ticket[] = [
   },
   {
     id: 'TKT-8981',
-    subject: 'W8 / W9 confusion on Tax Details',
+    subject: 'GST / PAN mismatch on Tax Details',
     requester: 'Priya Nair',
     supplier: 'Stellar Solutions',
     priority: 'Medium',
@@ -91,7 +91,7 @@ const TICKETS: Ticket[] = [
   },
   {
     id: 'TKT-8968',
-    subject: 'TIN missing from profile',
+    subject: 'PAN missing from profile',
     requester: 'Sofia Alvarez',
     supplier: 'Northwind Foods',
     priority: 'Low',
@@ -117,7 +117,7 @@ const FRICTION_POINTS: FrictionPoint[] = [
     section: 'Tax Details',
     count: '18 tickets',
     tone: 'amber',
-    reasons: ['W8/W9 confusion ×15', 'TIN missing ×3'],
+    reasons: ['GST/PAN mismatch ×15', 'PAN missing ×3'],
   },
 ];
 
