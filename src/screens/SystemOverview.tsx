@@ -230,7 +230,7 @@ function DiagnosticFooter() {
   return (
     <footer className="bg-surface-sunken border-t border-border-hairline w-full py-8 mt-auto flex flex-col md:flex-row justify-between items-center gap-4 px-margin-mobile md:px-margin-desktop">
       <div className="flex flex-col gap-2 w-full max-w-4xl">
-        <span className="text-metadata font-semibold text-on-surface-variant">© 2024 Northwind Traders. All rights reserved.</span>
+        <span className="text-metadata font-semibold text-on-surface-variant">© 2026 Northwind Traders. All rights reserved.</span>
         <p className="text-metadata text-text-faint">
           Every figure here is an aggregate. Bank account numbers and IFSC codes are masked for this role… open a record to
           see per-supplier detail.

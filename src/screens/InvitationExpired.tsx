@@ -24,7 +24,7 @@ const CONTENT = {
   title: 'Invitation Expired',
   body: 'For security, invitation links expire after 7 days. The deadline for this invitation (October 25, 2024) has passed.',
   inviteCode: 'INV-4892A',
-  copyright: '© 2024 Northwind Traders. All rights reserved.',
+  copyright: '© 2026 Northwind Traders. All rights reserved.',
 };
 
 const ACTIONS: Action[] = [

@@ -31,7 +31,7 @@ export function PortalFooter() {
     <footer className="bg-surface-sunken w-full py-8 mt-auto border-t border-border-hairline">
       <div className="flex flex-col md:flex-row justify-between items-center px-margin-desktop w-full max-w-7xl mx-auto gap-4">
         <div className="text-metadata font-semibold text-on-surface-variant">
-          © 2024 Northwind Traders. All rights reserved.
+          © 2026 Northwind Traders. All rights reserved.
         </div>
         <div className="flex gap-6">
           {PORTAL_FOOTER_LINKS.map((link) => (

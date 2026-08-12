@@ -48,7 +48,8 @@ function BankingForm({
   attempts: number;
   onChange: (patch: { ifsc?: string; accountNumber?: string; accountHolder?: string }) => void;
 }) {
-  const ifscValid = ifsc.trim().length === 11;
+  // IFSC: 4-letter bank code + '0' (reserved) + 6-char alphanumeric branch code.
+  const ifscValid = /^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc.trim());
 
   return (
     <div className="bg-surface-container-lowest border border-border-hairline rounded-xl p-6 md:p-8 shadow-sm flex flex-col gap-6">
@@ -81,8 +82,10 @@ function BankingForm({
           name="ifsc"
           label="Branch IFSC"
           value={ifsc}
-          onChange={(e) => onChange({ ifsc: e.target.value.toUpperCase() })}
-          className="tabular-nums"
+          placeholder="SBIN0001234"
+          onChange={(e) => onChange({ ifsc: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 11) })}
+          className="uppercase tracking-wider"
+          hint="11-character code: 4-letter bank code, then 0, then a 6-character branch code."
           trailing={
             ifscValid ? <Icon name="check_circle" fill className="text-status-green text-[20px]" /> : undefined
           }

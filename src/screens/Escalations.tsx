@@ -260,7 +260,7 @@ export default function Escalations() {
 
       <footer className="w-full py-8 mt-auto border-t border-border-hairline bg-surface-sunken flex flex-col md:flex-row justify-between items-center gap-4 px-margin-mobile md:px-margin-desktop">
         <p className="text-metadata font-semibold text-on-surface-variant">
-          © 2024 Northwind Traders. All rights reserved.
+          © 2026 Northwind Traders. All rights reserved.
         </p>
         <div className="flex flex-wrap gap-4">
           {FOOTER_LINKS.map((link) => (

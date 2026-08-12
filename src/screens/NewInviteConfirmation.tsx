@@ -39,7 +39,7 @@ const CONTENT = {
   detailsTitle: 'Invitation details',
   primaryCta: 'Back to invitations',
   secondaryCta: 'Send another invitation',
-  copyright: '© 2024 Northwind Traders. All rights reserved.',
+  copyright: '© 2026 Northwind Traders. All rights reserved.',
 };
 
 // --- Regions --------------------------------------------------------------

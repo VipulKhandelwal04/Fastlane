@@ -20,7 +20,7 @@ export default function InvitationDeclined() {
     <CenteredShell
       footer={
         <footer className="w-full py-8 mt-auto flex flex-col items-center justify-center text-center px-margin-mobile">
-          <p className="text-metadata text-text-faint">© 2024 Northwind Traders. All rights reserved.</p>
+          <p className="text-metadata text-text-faint">© 2026 Northwind Traders. All rights reserved.</p>
         </footer>
       }
     >

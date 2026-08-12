@@ -516,7 +516,7 @@ export default function Overview() {
 
           <footer className="mt-12 py-6 border-t border-border-hairline flex flex-col sm:flex-row justify-between items-center gap-4 w-full">
             <div className="text-metadata text-on-surface-variant font-semibold">
-              © 2024 Northwind Traders. All rights reserved.
+              © 2026 Northwind Traders. All rights reserved.
             </div>
             <div className="flex gap-4">
               {['Privacy Policy', 'Terms of Service', 'Compliance', 'Help Center'].map((l) => (
