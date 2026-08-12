@@ -32,14 +32,14 @@ const HERO = {
   eyebrow: 'Procurement platform',
   title: 'Vendor onboarding, verified at the speed of trust.',
   subtitle:
-    'From invite to a ready-to-transact supplier — fast onboarding with full visibility at every step. GST, PAN and bank details are confirmed at source, one record per supplier.',
+    'From invite to a ready-to-transact supplier — fast onboarding with full visibility at every step. GST and bank details are confirmed at source, one record per supplier.',
 };
 
 const FEATURES: Feature[] = [
   {
     icon: 'badge',
     title: 'GSTIN-verified identity',
-    description: 'Enter just your GSTIN — company name and PAN come straight from the GST Network.',
+    description: 'Enter just your GSTIN — your registered company details come straight from the GST Network.',
   },
   {
     icon: 'account_balance',
@@ -49,7 +49,7 @@ const FEATURES: Feature[] = [
   {
     icon: 'fact_check',
     title: 'Documents in one flow',
-    description: 'GST, PAN, incorporation and Udyam/MSME — collected and reviewed in one guided step.',
+    description: 'GST, incorporation and Udyam/MSME documents — collected and reviewed in one guided step.',
   },
   {
     icon: 'timeline',
@@ -68,7 +68,7 @@ const PORTAL_INSIDE = [
 
 // Capability-based confidence signals — no usage metrics we can't stand behind.
 const STATS: Stat[] = [
-  { icon: 'verified', value: 'GST + PAN', label: 'Company identity read straight from the GST Network' },
+  { icon: 'verified', value: 'GSTIN', label: 'Company identity read straight from the GST Network' },
   { icon: 'account_balance', value: 'At source', label: 'Bank details confirmed with the bank, not self-declared' },
   { icon: 'timeline', value: 'Real time', label: 'Full visibility on every application, invite to approved' },
   { icon: 'history_edu', value: 'Audit-ready', label: 'Every action captured on an immutable trail' },
