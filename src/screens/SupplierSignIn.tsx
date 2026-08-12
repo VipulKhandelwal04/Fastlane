@@ -5,7 +5,7 @@ import { Card } from '../components/Card';
 import { TextField } from '../components/TextField';
 import { Button } from '../components/Button';
 import { Badge, type BadgeTone } from '../components/Badge';
-import { CenteredShell } from '../components/shells/CenteredShell';
+import { AuthShell } from '../components/shells/AuthShell';
 import {
   SUPPLIER_ACCOUNTS,
   RESUME_ONBOARDING,
@@ -150,10 +150,13 @@ export default function SupplierSignIn() {
   };
 
   return (
-    <CenteredShell>
+    <AuthShell
+      portalLabel="Supplier portal"
+      title="Onboarding, verified end to end."
+      subtitle="One passwordless door for every Northwind supplier — invited newcomers and returning vendors alike."
+    >
       <Card className="w-full p-gutter max-w-lg">
         <header className="mb-6 text-center">
-          <p className="text-mono-eyebrow uppercase text-text-faint mb-2">Northwind · supplier portal</p>
           <h1 className="text-display-h1-mobile md:text-display-h1 text-text-near-black mb-2">
             {invited ? 'Verify your email' : 'Supplier sign in'}
           </h1>
@@ -328,6 +331,6 @@ export default function SupplierSignIn() {
           </Link>
         </footer>
       </Card>
-    </CenteredShell>
+    </AuthShell>
   );
 }

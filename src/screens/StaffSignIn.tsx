@@ -4,8 +4,14 @@ import { Icon } from '../components/Icon';
 import { Card } from '../components/Card';
 import { TextField } from '../components/TextField';
 import { Button } from '../components/Button';
-import { CenteredShell } from '../components/shells/CenteredShell';
+import { AuthShell } from '../components/shells/AuthShell';
 import { useRole, ROLE_DEFS, ROLE_ORDER, type AppRole } from '../data/roles';
+
+const STAFF_POINTS = [
+  { icon: 'admin_panel_settings', text: 'Role-based access for every stakeholder' },
+  { icon: 'history_edu', text: 'Every action on an immutable audit trail' },
+  { icon: 'schedule', text: 'SLA tracking across the review queue' },
+];
 
 /**
  * Staff Sign In — establishes the signed-in identity that drives RBAC.
@@ -82,10 +88,14 @@ export default function StaffSignIn() {
   };
 
   return (
-    <CenteredShell>
+    <AuthShell
+      portalLabel="Staff portal"
+      title="Procurement, run with precision."
+      subtitle="Sign in with your work email — the platform routes you to the tools your role owns."
+      points={STAFF_POINTS}
+    >
       <Card className="w-full p-gutter max-w-lg">
         <header className="mb-6 text-center">
-          <p className="text-mono-eyebrow uppercase text-text-faint mb-2">Northwind · procurement</p>
           <h1 className="text-display-h1-mobile md:text-display-h1 text-text-near-black mb-2">Staff sign in</h1>
           <p className="text-body-base text-on-surface-variant">
             {phase === 'email'
@@ -226,6 +236,6 @@ export default function StaffSignIn() {
           </Link>
         </footer>
       </Card>
-    </CenteredShell>
+    </AuthShell>
   );
 }
