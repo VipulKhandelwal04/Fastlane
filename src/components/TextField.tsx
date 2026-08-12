@@ -18,7 +18,7 @@ export function TextField({ label, hint, error = false, trailing, id, className 
       <div className="relative">
         <input
           id={inputId}
-          className={`w-full text-body-base bg-surface-pure border rounded-lg px-3 py-2 text-on-surface placeholder:text-text-faint transition-colors focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container ${
+          className={`w-full text-body-base bg-surface-pure border rounded-lg px-3.5 py-2.5 text-on-surface placeholder:text-text-faint transition-colors focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container ${
             error ? 'border-status-red' : 'border-border-hairline'
           } ${trailing ? 'pr-10' : ''} ${className}`}
           {...rest}

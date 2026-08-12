@@ -15,8 +15,8 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'px-3 py-1.5 text-metadata',
-  md: 'px-4 py-2 text-body-base',
+  sm: 'px-3.5 py-2 text-metadata',
+  md: 'px-5 py-2.5 text-body-base',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -40,7 +40,7 @@ export function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors ${VARIANTS[variant]} ${SIZES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-[background-color,transform,box-shadow] duration-150 active:translate-y-px focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-container/50 ${VARIANTS[variant]} ${SIZES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {icon && iconPosition === 'left' && <Icon name={icon} className="text-[18px]" />}
