@@ -211,6 +211,16 @@ export function findSupplierByEmail(email: string): SupplierAccount | undefined 
   return SUPPLIER_ACCOUNTS.find((s) => normalizeEmail(s.email) === norm);
 }
 
+/** The invitation reference an account was created from. Accounts that never got
+ *  past the invite (declined/expired) already carry an `INV-` applicationRef;
+ *  the rest derive theirs from the onboarding ref so the staff Invitations screen
+ *  and its detail view key off the same value and can't drift. */
+export function invitationRef(account: SupplierAccount): string {
+  return account.applicationRef.startsWith('INV')
+    ? account.applicationRef
+    : account.applicationRef.replace('APP-2024-0', 'INV-2024-');
+}
+
 const STORAGE_KEY = 'nw-supplier-session';
 
 interface SupplierContextValue {

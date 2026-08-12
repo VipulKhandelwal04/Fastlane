@@ -6,7 +6,7 @@ import { Badge, type BadgeTone } from '../components/Badge';
 import { Button } from '../components/Button';
 import { AiCard } from '../components/AiCard';
 import { AppShell } from '../components/shells/AppShell';
-import { SUPPLIER_ACCOUNTS } from '../data/supplier';
+import { SUPPLIER_ACCOUNTS, invitationRef } from '../data/supplier';
 import { INVITATION } from '../data/invitation';
 
 /**
@@ -24,7 +24,7 @@ import { INVITATION } from '../data/invitation';
 
 // --- Types & data (would come from your API layer) ------------------------
 
-type InvState = 'Live' | 'Used' | 'Expired' | 'Revoked' | 'Superseded';
+type InvState = 'Live' | 'Used' | 'Expired' | 'Revoked' | 'Superseded' | 'Declined';
 
 interface LifecycleEvent {
   label: string;
@@ -63,6 +63,7 @@ const STATE_BADGE: Record<InvState, { tone: BadgeTone; icon: string }> = {
   Expired: { tone: 'error', icon: 'timer_off' },
   Revoked: { tone: 'error', icon: 'block' },
   Superseded: { tone: 'neutral', icon: 'sync' },
+  Declined: { tone: 'neutral', icon: 'cancel' },
 };
 
 /** Pull the canonical supplier account by id so invitee email + onboarding record
@@ -99,8 +100,8 @@ const INVITATIONS: Record<string, InvitationRecord> = {
     ],
   },
   // Used — GlobeTrek: onboarded, now in contract review (see Suppliers Directory).
-  'INV-2024-8841': {
-    ref: 'INV-2024-8841',
+  [invitationRef(acct('globetrek'))]: {
+    ref: invitationRef(acct('globetrek')), // INV-2024-8841
     company: 'GlobeTrek Logistics Pvt. Ltd.',
     sentTo: acct('globetrek').email,
     contactName: 'Arjun Nair',
@@ -128,8 +129,8 @@ const INVITATIONS: Record<string, InvitationRecord> = {
     ],
   },
   // Used — Contoso: onboarded, a document re-upload was requested (see Suppliers Directory).
-  'INV-2024-8924': {
-    ref: 'INV-2024-8924',
+  [invitationRef(acct('contoso'))]: {
+    ref: invitationRef(acct('contoso')), // INV-2024-8924
     company: 'Contoso Heavy Industries Pvt. Ltd.',
     sentTo: acct('contoso').email,
     contactName: 'Meera Rao',
@@ -157,8 +158,8 @@ const INVITATIONS: Record<string, InvitationRecord> = {
     ],
   },
   // Used — TechNova: onboarded, approved and active (see Suppliers Directory).
-  'INV-2024-8815': {
-    ref: 'INV-2024-8815',
+  [invitationRef(acct('technova'))]: {
+    ref: invitationRef(acct('technova')), // INV-2024-8815
     company: 'TechNova Solutions Ltd.',
     sentTo: acct('technova').email,
     contactName: 'David Park',
@@ -186,8 +187,8 @@ const INVITATIONS: Record<string, InvitationRecord> = {
     ],
   },
   // Expired — Orbit's link lapsed unused; correctly has no supplier record.
-  [acct('orbit').applicationRef]: {
-    ref: acct('orbit').applicationRef, // INV-2024-8994
+  [invitationRef(acct('orbit'))]: {
+    ref: invitationRef(acct('orbit')), // INV-2024-8994
     company: 'Orbit Freight',
     sentTo: acct('orbit').email,
     contactName: 'Operations Desk',
@@ -213,6 +214,96 @@ const INVITATIONS: Record<string, InvitationRecord> = {
       { label: 'Invitation sent', at: 'Oct 20, 2024 · 17:00', detail: `Sent by Anita Rao to ${acct('orbit').email}` },
     ],
   },
+  // Used — Aster: accepted, onboarding is in verification. Its full compliance record
+  // isn't one of the samples wired into this environment, so "Open supplier record" is
+  // disabled and the insight says why (rather than looking like a broken link).
+  [invitationRef(acct('aster'))]: {
+    ref: invitationRef(acct('aster')),
+    company: acct('aster').company,
+    sentTo: acct('aster').email,
+    contactName: 'Kavya Iyer',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Nov 01, 2024 · 10:00',
+    createdRel: '5 days ago',
+    expiresOn: 'Nov 08, 2024 · 10:00',
+    expiresRel: 'exercised',
+    expiresRelTone: 'text-text-faint',
+    budget: '₹90,00,000',
+    department: 'Industrial Procurement',
+    requestedBy: 'Anjali Sharma',
+    linkedPr: 'PR-2024-511',
+    owner: 'Anita Rao',
+    state: 'Used',
+    aiInsight:
+      'The supplier accepted this invitation and completed account creation. Their onboarding record is in verification & compliance — the full compliance view is not wired into this demo environment, so it cannot be opened here.',
+    aiRationale: 'Source: Onboarding events · High confidence',
+    recordRef: null,
+    lifecycle: [
+      { label: 'Invitation used', at: 'Nov 08, 2024 · 10:10', detail: 'Supplier account created · onboarding started', tone: 'active' },
+      { label: 'Link clicked', at: 'Nov 08, 2024 · 10:05', detail: 'IP 49.x.x.x · Ahmedabad, India' },
+      { label: 'Email delivered', at: 'Nov 01, 2024 · 10:01' },
+      { label: 'Invitation issued', at: 'Nov 01, 2024 · 10:00', detail: 'by anita.rao@northwind.com' },
+    ],
+  },
+  // Used — Meridian: link consumed, but onboarding is still in progress (nothing
+  // submitted yet), so there is no supplier record to open.
+  [invitationRef(acct('meridian'))]: {
+    ref: invitationRef(acct('meridian')),
+    company: acct('meridian').company,
+    sentTo: acct('meridian').email,
+    contactName: 'Onboarding contact',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Nov 03, 2024 · 09:00',
+    createdRel: '3 days ago',
+    expiresOn: 'Nov 10, 2024 · 09:00',
+    expiresRel: 'exercised',
+    expiresRelTone: 'text-text-faint',
+    budget: '₹60,00,000',
+    department: 'FMCG Procurement',
+    requestedBy: 'Rohan Gupta',
+    linkedPr: 'PR-2024-510',
+    owner: 'Anita Rao',
+    state: 'Used',
+    aiInsight:
+      'The supplier accepted this invitation and started onboarding, but has not yet submitted their application. A supplier record will be available once they submit — there is nothing to open yet.',
+    aiRationale: 'Source: Onboarding events · High confidence',
+    recordRef: null,
+    lifecycle: [
+      { label: 'Invitation used', at: 'Nov 04, 2024 · 12:20', detail: 'Supplier account created · onboarding in progress', tone: 'active' },
+      { label: 'Link clicked', at: 'Nov 04, 2024 · 12:15', detail: 'IP 103.x.x.x · Mumbai, India' },
+      { label: 'Email delivered', at: 'Nov 03, 2024 · 09:01' },
+      { label: 'Invitation issued', at: 'Nov 03, 2024 · 09:00', detail: 'by anita.rao@northwind.com' },
+    ],
+  },
+  // Declined — Pinnacle turned the invitation down.
+  [invitationRef(acct('pinnacle'))]: {
+    ref: invitationRef(acct('pinnacle')),
+    company: acct('pinnacle').company,
+    sentTo: acct('pinnacle').email,
+    contactName: 'Purchasing Desk',
+    purpose: 'Supplier onboarding',
+    createdOn: 'Oct 30, 2024 · 11:00',
+    createdRel: '7 days ago',
+    expiresOn: 'Nov 06, 2024 · 11:00',
+    expiresRel: 'declined',
+    expiresRelTone: 'text-text-faint',
+    budget: '₹35,00,000',
+    department: 'Automotive Procurement',
+    requestedBy: 'Anjali Sharma',
+    linkedPr: 'PR-2024-505',
+    owner: 'Anita Rao',
+    state: 'Declined',
+    aiInsight:
+      'The supplier reviewed the invitation and declined to proceed with onboarding. No further action is required unless re-engagement is warranted; issuing a new invitation would restart the process.',
+    aiRationale: 'Source: Invitation ledger · High confidence',
+    recordRef: null,
+    lifecycle: [
+      { label: 'Invitation declined', at: 'Nov 01, 2024 · 15:30', detail: 'Supplier declined via the invitation link.', tone: 'danger' },
+      { label: 'Link clicked', at: 'Nov 01, 2024 · 15:22', detail: 'IP 106.x.x.x · Gurugram, India' },
+      { label: 'Email delivered', at: 'Oct 30, 2024 · 11:01' },
+      { label: 'Invitation issued', at: 'Oct 30, 2024 · 11:00', detail: 'by anita.rao@northwind.com' },
+    ],
+  },
 };
 
 const DEFAULT_REF = INVITATION.reference;
@@ -228,7 +319,7 @@ interface QuickAction {
   kind: 'revoke' | 'resend' | 'issue' | 'record' | 'audit' | 'noop';
 }
 
-function quickActions(state: InvState): QuickAction[] {
+function quickActions(state: InvState, hasRecord: boolean): QuickAction[] {
   switch (state) {
     case 'Live':
       return [
@@ -249,13 +340,20 @@ function quickActions(state: InvState): QuickAction[] {
         { label: 'View audit log', icon: 'history', variant: 'secondary', kind: 'audit' },
       ];
     case 'Used':
+      // Onboarding may still be in progress (no submitted record yet) — keep the
+      // primary action visible but disabled rather than linking nowhere.
       return [
-        { label: 'Open supplier record', icon: 'open_in_new', variant: 'primary', kind: 'record' },
+        { label: 'Open supplier record', icon: 'open_in_new', variant: 'primary', kind: 'record', disabled: !hasRecord },
         { label: 'View audit log', icon: 'history', variant: 'secondary', kind: 'audit' },
       ];
     case 'Superseded':
       return [
         { label: 'Go to active invitation', icon: 'arrow_forward', variant: 'primary', kind: 'issue' },
+        { label: 'View audit log', icon: 'history', variant: 'secondary', kind: 'audit' },
+      ];
+    case 'Declined':
+      return [
+        { label: 'Issue new invitation', icon: 'send', variant: 'primary', kind: 'issue' },
         { label: 'View audit log', icon: 'history', variant: 'secondary', kind: 'audit' },
       ];
   }
@@ -323,7 +421,7 @@ export default function InvitationDetail() {
   const [state, setState] = useState<InvState>(record.state);
   const [extraEvents, setExtraEvents] = useState<LifecycleEvent[]>([]);
   const badge = STATE_BADGE[state];
-  const actions = quickActions(state);
+  const actions = quickActions(state, !!record.recordRef);
   const events = [...extraEvents, ...record.lifecycle];
 
   const onAction = (a: QuickAction) => {
