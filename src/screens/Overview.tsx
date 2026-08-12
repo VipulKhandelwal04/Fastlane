@@ -1,0 +1,537 @@
+import { useNavigate } from 'react-router-dom';
+import { Icon } from '../components/Icon';
+import { Card } from '../components/Card';
+import { Badge, type BadgeTone } from '../components/Badge';
+import { AiCard } from '../components/AiCard';
+import { AppShell } from '../components/shells/AppShell';
+import { useRole, ROLE_DEFS, type AppRole } from '../data/roles';
+import { PRODUCT_REQUESTS } from '../data/requests';
+import { useOnboarding } from '../data/onboardingProgress';
+import { docLabel } from '../data/documents';
+
+/**
+ * Overview — the internal dashboard, scoped to the signed-in stakeholder.
+ * "What needs you today" changes by role: each stakeholder sees the work assigned
+ * to them, the outcome they're waiting on, and role-appropriate panels. The
+ * requestor, notably, sees their own requests and the Vendor ID they need to
+ * raise a PO downstream. (app-shell + AI "your day" summary + KPI tiles + panels).
+ */
+
+// --- Types ----------------------------------------------------------------
+
+type StatTone = 'faint' | 'success' | 'warning';
+
+interface Stat {
+  label: string;
+  value: string;
+  caption: string;
+  captionTone: StatTone;
+}
+
+interface DayItem {
+  node: React.ReactNode;
+  source: string;
+}
+
+interface Exception {
+  id: string;
+  issue: string;
+  status: string;
+  statusTone: BadgeTone;
+  statusIcon: string;
+}
+
+interface RequestRow {
+  ref: string;
+  scope: string;
+  status: string;
+  statusTone: BadgeTone;
+  vendorId: string | null;
+  /** Application ref used to open the record detail — null until onboarding starts. */
+  recordRef: string | null;
+}
+
+type MainPanel = 'requests' | 'exceptions';
+
+interface RoleOverview {
+  dayItems: DayItem[];
+  rationale: string;
+  stats: Stat[];
+  panel: MainPanel;
+}
+
+// --- Role-scoped content (would come from your API layer) -----------------
+
+// The requestor's own requests — derived from the shared source so the Overview
+// summary and the full My Requests screen never disagree. Compact view = the two
+// most recent; the card links to the full list.
+const MY_REQUESTS: RequestRow[] = PRODUCT_REQUESTS.slice(0, 2).map((r) => ({
+  ref: r.ref,
+  scope: `${r.preferredVendor} · ${r.category}`,
+  status: r.status,
+  statusTone: r.statusTone,
+  vendorId: r.vendorId,
+  recordRef: r.recordRef,
+}));
+
+const link = (text: string) => (
+  <a className="text-primary hover:underline" href="#">
+    {text}
+  </a>
+);
+
+const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
+  requestor: {
+    dayItems: [
+      {
+        node: (
+          <>
+            Your request <span className="font-semibold text-text-near-black">PR-8924</span> for {link('Contoso Heavy Industries')} is
+            in supplier onboarding. The <span className="font-semibold text-text-near-black">Vendor ID</span> is issued on
+            approval — you’ll use it to raise the PO in ERP.
+          </>
+        ),
+        source: 'My Requests',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">PR-8710</span> (TechNova) is approved — Vendor ID{' '}
+            <span className="font-semibold text-text-near-black">V-100482</span> is ready for PO creation.
+          </>
+        ),
+        source: 'My Requests',
+      },
+    ],
+    rationale: 'You see only the requests you raised. Vendor IDs appear once onboarding is fully approved.',
+    stats: [
+      { label: 'My Requests', value: '4', caption: 'Last 90 days', captionTone: 'faint' },
+      { label: 'Approved', value: '1', caption: 'Vendor ID issued', captionTone: 'success' },
+      { label: 'In Progress', value: '2', caption: 'With Sourcing / onboarding', captionTone: 'warning' },
+      { label: 'Awaiting Pickup', value: '1', caption: 'Not yet actioned', captionTone: 'faint' },
+    ],
+    panel: 'requests',
+  },
+  procurement_head: {
+    dayItems: [
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">3 invitations</span> are awaiting supplier response.{' '}
+            {link('Contoso Heavy Industries')} is mid-onboarding — finance cleared, compliance and legal still open.
+          </>
+        ),
+        source: 'Invitations',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">1 vendor request</span> (VR-8924) is approved and awaiting
+            an invitation to be sent.
+          </>
+        ),
+        source: 'Vendor Requests',
+      },
+    ],
+    rationale: 'Scoped to procurement: open requests, invitations and suppliers you own end to end.',
+    stats: [
+      { label: 'Open Requests', value: '4', caption: '1 needs invite', captionTone: 'warning' },
+      { label: 'Invitations Sent', value: '12', caption: '3 awaiting reply', captionTone: 'faint' },
+      { label: 'In Onboarding', value: '3', caption: 'Across all tracks', captionTone: 'faint' },
+      { label: 'Active Suppliers', value: '28', caption: 'Registry total', captionTone: 'success' },
+    ],
+    panel: 'exceptions',
+  },
+  compliance: {
+    dayItems: [
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">1 record on your compliance track:</span>{' '}
+            {link('Contoso Heavy Industries')} — the incorporation document is awaiting your review.
+          </>
+        ),
+        source: 'Compliance Queue',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">APP-2024-08924</span> has an incorporation document
+            re-upload outstanding with the supplier before it can clear.
+          </>
+        ),
+        source: 'Onboarding Exceptions',
+      },
+    ],
+    rationale: 'Scoped to the compliance track — statutory registration and document checks.',
+    stats: [
+      { label: 'My Queue', value: '5', caption: '3 pending review', captionTone: 'faint' },
+      { label: 'Pending Review', value: '3', caption: '1 over SLA', captionTone: 'warning' },
+      { label: 'Escalations', value: '1', caption: 'Needs attention', captionTone: 'warning' },
+      { label: 'Cleared Today', value: '2', caption: 'On track', captionTone: 'success' },
+    ],
+    panel: 'exceptions',
+  },
+  finance: {
+    dayItems: [
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">No bank verifications pending.</span> You cleared{' '}
+            {link('Contoso Heavy Industries')} via NPCI name-match on Oct 24.
+          </>
+        ),
+        source: 'Finance Queue',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">2 accounts</span> are queued for verification from
+            today’s new applications.
+          </>
+        ),
+        source: 'Bank Verification',
+      },
+    ],
+    rationale: 'Scoped to the finance track — bank account verification only.',
+    stats: [
+      { label: 'Checks Queued', value: '2', caption: 'From new applications', captionTone: 'faint' },
+      { label: 'Verified (7d)', value: '9', caption: 'NPCI name-match', captionTone: 'success' },
+      { label: 'Failed', value: '0', caption: 'None to reopen', captionTone: 'success' },
+      { label: 'Avg. Turnaround', value: '4h', caption: 'Within SLA', captionTone: 'faint' },
+    ],
+    panel: 'exceptions',
+  },
+  legal: {
+    dayItems: [
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">1 agreement out for e-signature:</span>{' '}
+            {link('Contoso Heavy Industries')} — awaiting the supplier’s signature.
+          </>
+        ),
+        source: 'Legal Queue',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">2 agreements</span> are ready to be drafted for suppliers
+            that cleared compliance.
+          </>
+        ),
+        source: 'Agreements',
+      },
+    ],
+    rationale: 'Scoped to the legal track — vendor agreements and e-signature.',
+    stats: [
+      { label: 'Out for Signature', value: '1', caption: 'Awaiting supplier', captionTone: 'warning' },
+      { label: 'To Draft', value: '2', caption: 'Compliance cleared', captionTone: 'faint' },
+      { label: 'Signed (7d)', value: '5', caption: 'Completed', captionTone: 'success' },
+      { label: 'Expiring Soon', value: '0', caption: 'None', captionTone: 'faint' },
+    ],
+    panel: 'exceptions',
+  },
+  director: {
+    dayItems: [
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">0 vendors ready for final approval.</span>{' '}
+            {link('Contoso Heavy Industries')} is 1 track short — compliance and legal still open.
+          </>
+        ),
+        source: 'Approvals',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">2 records</span> have exceptions that may need a director
+            override.
+          </>
+        ),
+        source: 'Onboarding Exceptions',
+      },
+    ],
+    rationale: 'Full oversight — you see every track; final approval unlocks when all three clear.',
+    stats: [
+      { label: 'Awaiting Approval', value: '1', caption: 'Blocked on tracks', captionTone: 'warning' },
+      { label: 'Approved (30d)', value: '6', caption: 'Vendor IDs issued', captionTone: 'success' },
+      { label: 'Exceptions', value: '2', caption: 'May need override', captionTone: 'warning' },
+      { label: 'Active Suppliers', value: '28', caption: 'Registry total', captionTone: 'faint' },
+    ],
+    panel: 'exceptions',
+  },
+  admin: {
+    dayItems: [
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">All systems nominal.</span> 3 applications are moving
+            through review; {link('Contoso Heavy Industries')} is the oldest in-stage.
+          </>
+        ),
+        source: 'System',
+      },
+      {
+        node: (
+          <>
+            <span className="font-semibold text-text-near-black">2 onboarding exceptions</span> are open across the
+            platform.
+          </>
+        ),
+        source: 'Onboarding Exceptions',
+      },
+    ],
+    rationale: 'Full platform access — every section, every record, every track.',
+    stats: [
+      { label: 'Pending Reviews', value: '12', caption: '4 high priority', captionTone: 'faint' },
+      { label: 'Docs to Verify', value: '5', caption: 'Across 3 suppliers', captionTone: 'faint' },
+      { label: 'New Suppliers', value: '8', caption: 'Awaiting onboarding', captionTone: 'faint' },
+      { label: 'System Alerts', value: '0', caption: 'All systems nominal', captionTone: 'success' },
+    ],
+    panel: 'exceptions',
+  },
+};
+
+// --- Regions --------------------------------------------------------------
+
+function DayCard({ items, rationale }: { items: DayItem[]; rationale: string }) {
+  return (
+    <AiCard
+      title="Your day"
+      actions={
+        <button aria-label="Dismiss AI summary" className="text-text-faint hover:text-on-surface transition-colors">
+          <Icon name="close" className="text-[18px]" />
+        </button>
+      }
+    >
+      <ul className="space-y-3 text-body-base text-on-surface">
+        {items.map((item, i) => (
+          <li key={i}>
+            {item.node}
+            <div className="text-metadata text-text-faint mt-0.5">Source: {item.source}</div>
+          </li>
+        ))}
+      </ul>
+      <div className="text-metadata text-text-faint mt-4 pt-3 border-t border-border-hairline">{rationale}</div>
+    </AiCard>
+  );
+}
+
+const STAT_CAPTION_CLASS: Record<StatTone, string> = {
+  success: 'text-status-green',
+  warning: 'text-status-amber',
+  faint: 'text-text-faint',
+};
+
+function StatTile({ stat }: { stat: Stat }) {
+  return (
+    <Card className="p-5">
+      <div className="text-mono-eyebrow text-text-faint uppercase mb-2">{stat.label}</div>
+      <div className="tabular-nums text-display-h1 text-text-near-black">{stat.value}</div>
+      <div className={`text-metadata mt-1 ${STAT_CAPTION_CLASS[stat.captionTone]}`}>{stat.caption}</div>
+    </Card>
+  );
+}
+
+/** Requestor's own requests, with the Vendor ID used to raise POs in ERP. */
+function MyRequestsCard() {
+  const navigate = useNavigate();
+  return (
+    <Card as="section" className="flex flex-col lg:col-span-2">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">My requests</h3>
+        <p className="text-metadata text-text-faint mt-1">
+          Track approval and pick up the Vendor ID to raise a purchase order in ERP.
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-border-hairline bg-surface-container-low">
+              {['Request', 'Scope', 'Status', 'Vendor ID (ERP)'].map((h) => (
+                <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="text-body-base text-on-surface">
+            {MY_REQUESTS.map((row) => (
+              <tr
+                key={row.ref}
+                onClick={() => navigate(row.recordRef ? `/record-compliance/${row.recordRef}` : '/my-requests')}
+                className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+              >
+                <td className="px-5 py-3 tabular-nums text-text-faint group-hover:text-primary">{row.ref}</td>
+                <td className="px-5 py-3">{row.scope}</td>
+                <td className="px-5 py-3">
+                  <Badge tone={row.statusTone}>{row.status}</Badge>
+                </td>
+                <td className="px-5 py-3">
+                  {row.vendorId ? (
+                    <span className="tabular-nums text-tabular-mono text-status-green font-semibold">{row.vendorId}</span>
+                  ) : (
+                    <span className="text-metadata text-text-faint">Issued on approval</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button
+        onClick={() => navigate('/my-requests')}
+        className="px-5 py-3 border-t border-border-hairline text-metadata font-semibold text-primary hover:underline flex items-center gap-1 justify-center"
+      >
+        View all {PRODUCT_REQUESTS.length} requests
+        <Icon name="arrow_forward" className="text-[16px]" />
+      </button>
+    </Card>
+  );
+}
+
+function ExceptionsCard() {
+  const navigate = useNavigate();
+  const { reuploadRequests } = useOnboarding();
+  // Derived from the live re-upload requests raised on records, so an exception
+  // here always corresponds to an actual document flagged on that vendor's record.
+  const rows: Exception[] = reuploadRequests.map((r) => ({
+    id: r.ref,
+    issue: `${docLabel(r.docId)} needs re-upload (${r.team})`,
+    status: 'Pending',
+    statusTone: 'warning',
+    statusIcon: 'schedule',
+  }));
+
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Recent Exceptions</h3>
+        <p className="text-metadata text-text-faint mt-1">Items requiring manual review outside automated flows.</p>
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <Icon name="check_circle" className="text-text-faint text-3xl mb-2" />
+          <p className="text-body-base text-text-near-black font-semibold">No open exceptions</p>
+          <p className="text-metadata text-text-faint mt-1">Flagged documents appear here when a review team requests a re-upload.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['ID', 'Issue', 'Status'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {rows.map((row) => (
+                <tr
+                  key={`${row.id}-${row.issue}`}
+                  onClick={() => navigate(`/record-compliance/${row.id}`)}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 tabular-nums text-text-faint group-hover:text-primary">{row.id}</td>
+                  <td className="px-5 py-3">{row.issue}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone={row.statusTone} icon={row.statusIcon}>
+                      {row.status}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function ExpiringInvitationsCard() {
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Expiring Invitations</h3>
+        <p className="text-metadata text-text-faint mt-1">Supplier invitations awaiting response in the next 7 days.</p>
+      </div>
+      <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+        <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-3">
+          <Icon name="description" className="text-outline text-[24px]" />
+        </div>
+        <h4 className="text-body-base font-semibold text-text-near-black mb-1">Nothing to report yet</h4>
+        <p className="text-metadata text-text-faint max-w-xs">
+          Once records start moving through the system, your numbers appear here.
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+// --- Screen ---------------------------------------------------------------
+
+export default function Overview() {
+  const { role } = useRole();
+  const content = OVERVIEW_BY_ROLE[role];
+  const roleLabel = ROLE_DEFS[role].label;
+
+  return (
+    <AppShell activeNav="Dashboard">
+      <header className="sticky top-0 z-20 bg-surface/90 backdrop-blur-sm border-b border-border-hairline px-6 py-4 flex justify-between items-end gap-4">
+        <div>
+          <h1 className="text-display-h1 text-text-near-black">Overview</h1>
+          <p className="text-secondary text-body-base mt-1">What needs you today, as {roleLabel}.</p>
+        </div>
+        <div className="text-right hidden sm:block shrink-0">
+          <p className="text-metadata text-text-faint">Scoped to your role —</p>
+          <p className="text-metadata text-text-faint">another stakeholder sees a different board here.</p>
+        </div>
+      </header>
+
+      <div className="flex-1 p-margin-mobile md:p-margin-desktop xl:max-w-7xl mx-auto w-full">
+        <div className="flex flex-col gap-gutter">
+          <DayCard items={content.dayItems} rationale={content.rationale} />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {content.stats.map((stat) => (
+              <StatTile key={stat.label} stat={stat} />
+            ))}
+          </div>
+
+          {content.panel === 'requests' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+              <MyRequestsCard />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+              <ExceptionsCard />
+              <ExpiringInvitationsCard />
+            </div>
+          )}
+
+          <footer className="mt-12 py-6 border-t border-border-hairline flex flex-col sm:flex-row justify-between items-center gap-4 w-full">
+            <div className="text-metadata text-on-surface-variant font-semibold">
+              © 2024 Northwind Traders. All rights reserved.
+            </div>
+            <div className="flex gap-4">
+              {['Privacy Policy', 'Terms of Service', 'Compliance', 'Help Center'].map((l) => (
+                <a
+                  key={l}
+                  href="#"
+                  className="text-metadata text-on-surface-variant hover:text-primary hover:underline transition-opacity"
+                >
+                  {l}
+                </a>
+              ))}
+            </div>
+          </footer>
+        </div>
+      </div>
+    </AppShell>
+  );
+}
