@@ -17,6 +17,14 @@ export const DOC_TYPES: DocType[] = [
   { id: 'pan', label: 'PAN card', icon: 'badge' },
   { id: 'incorporation', label: 'Incorporation document', icon: 'corporate_fare' },
   { id: 'msme', label: 'MSME certificate', icon: 'workspace_premium' },
+  // IT/Security's security & data-access document set — India-specific, not the
+  // GDPR/SOC 2 pairing a US-market product would default to. ISO/IEC 27001 is
+  // what Indian IT/ITES suppliers actually hold (SOC 2 is rare outside firms
+  // selling into the US); the DPA is scoped to the DPDP Act, 2023, India's
+  // operative data-protection law, not a GDPR-style agreement.
+  { id: 'iso27001', label: 'ISO/IEC 27001 certificate', icon: 'verified_user' },
+  { id: 'dpdp_dpa', label: 'DPDP Act data processing agreement', icon: 'privacy_tip' },
+  { id: 'security_questionnaire', label: 'Security questionnaire', icon: 'checklist' },
 ];
 
 const byId = (id: string): DocType | undefined => DOC_TYPES.find((d) => d.id === id);

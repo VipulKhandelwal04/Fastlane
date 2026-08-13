@@ -91,8 +91,11 @@ const READY_FOR_APPROVAL = Object.values(RECORDS).filter(
 );
 
 /** VendorVault's DocsExpiring bucketing (Expired / ≤14 days / ≤60 days),
- *  applied to the one expiring artifact Fastlane's record model has: the
- *  signed vendor agreement's renewal date. `null` = not expiring soon. */
+ *  applied to every renewable artifact Fastlane's record model tracks: the
+ *  signed vendor agreement (Legal) and the ISO 27001 / DPDP DPA / security
+ *  questionnaire set (IT/Security) — anything else (GST, PAN, incorporation)
+ *  doesn't carry a validity window, so it never appears here. `null` = not
+ *  expiring soon. */
 type ExpiryBucket = 'Expired' | '≤14 days' | '≤60 days';
 function expiryBucket(days: number): ExpiryBucket | null {
   if (days < 0) return 'Expired';
@@ -101,11 +104,35 @@ function expiryBucket(days: number): ExpiryBucket | null {
   return null;
 }
 
-const EXPIRING_SOON = Object.values(RECORDS)
-  .filter((r) => r.agreement.status === 'Signed' && r.agreement.expiresInDays !== undefined)
-  .filter((r) => expiryBucket(r.agreement.expiresInDays as number) !== null)
-  .sort((a, b) => (a.agreement.expiresInDays as number) - (b.agreement.expiresInDays as number));
-const NEAREST_EXPIRY = EXPIRING_SOON.length ? (EXPIRING_SOON[0].agreement.expiresInDays as number) : null;
+interface ExpiringItem {
+  ref: string;
+  name: string;
+  /** What's expiring — the vendor agreement, or which security document. */
+  kind: string;
+  expiresOn: string;
+  days: number;
+  bucket: ExpiryBucket;
+}
+
+const EXPIRING_SOON: ExpiringItem[] = Object.values(RECORDS)
+  .flatMap((r): ExpiringItem[] => {
+    const items: ExpiringItem[] = [];
+    if (r.agreement.status === 'Signed' && r.agreement.expiresInDays !== undefined) {
+      const bucket = expiryBucket(r.agreement.expiresInDays);
+      if (bucket) {
+        items.push({ ref: r.ref, name: r.name, kind: 'Vendor agreement', expiresOn: r.agreement.expiresOn as string, days: r.agreement.expiresInDays, bucket });
+      }
+    }
+    for (const doc of r.securityReview.documents) {
+      if (doc.expiresInDays === undefined) continue;
+      const bucket = expiryBucket(doc.expiresInDays);
+      if (!bucket) continue;
+      items.push({ ref: r.ref, name: r.name, kind: docLabel(doc.docId), expiresOn: doc.expiresOn as string, days: doc.expiresInDays, bucket });
+    }
+    return items;
+  })
+  .sort((a, b) => a.days - b.days);
+const NEAREST_EXPIRY = EXPIRING_SOON.length ? EXPIRING_SOON[0].days : null;
 
 // --- Role-scoped content (would come from your API layer) -----------------
 
@@ -211,6 +238,15 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
         ),
         source: 'Onboarding Exceptions',
       },
+      {
+        node: (
+          <>
+            {link('Contoso Heavy Industries')}’s <span className="font-semibold text-text-near-black">ISO/IEC 27001 certificate expired</span>{' '}
+            6 days ago — renewal needed before their security/data-access sign-off can clear.
+          </>
+        ),
+        source: 'Expiring Soon',
+      },
     ],
     rationale: 'Scoped to the IT/Security track — statutory registration, document checks, and system-access risk.',
     stats: [
@@ -220,6 +256,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'Cleared Today', value: '2', caption: 'On track', captionTone: 'success' },
     ],
     panel: 'exceptions',
+    extraRows: ['expiringDocs'],
   },
   finance: {
     dayItems: [
@@ -719,42 +756,36 @@ const EXPIRY_BUCKET_TONE: Record<ExpiryBucket, BadgeTone> = {
 
 /**
  * Ported from VendorVault's DocsExpiring screen: Expired / ≤14 days / ≤60
- * days buckets, applied to the signed vendor agreement's renewal date —
- * Fastlane's record model doesn't carry per-document expiry (GST
- * certificate, SOC 2, etc.), only the one expiring artifact it already
- * tracks. "Expiring Soon" was previously a hardcoded '0' with no data
- * behind it; every row here is live off `agreement.expiresInDays`.
+ * days buckets. Originally scoped to just the signed vendor agreement's
+ * renewal date, since that was the only expiring artifact Fastlane's record
+ * model carried; now also pulls IT/Security's ISO 27001 / DPDP DPA /
+ * security questionnaire expiries in from `EXPIRING_SOON`, so Legal and
+ * IT/Security share one live tracker instead of each needing their own.
+ * "Expiring Soon" was previously a hardcoded '0' with no data behind it.
  */
 function ExpiringDocsCard() {
   const navigate = useNavigate();
-  const rows = EXPIRING_SOON.map((r) => ({
-    ref: r.ref,
-    name: r.name,
-    expiresOn: r.agreement.expiresOn,
-    days: r.agreement.expiresInDays as number,
-    bucket: expiryBucket(r.agreement.expiresInDays as number) as ExpiryBucket,
-  }));
 
   return (
     <Card as="section" className="flex flex-col">
       <div className="p-5 border-b border-border-hairline">
         <h3 className="text-headline-md text-text-near-black">Expiring Soon</h3>
         <p className="text-metadata text-text-faint mt-1">
-          Signed agreements up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.
+          Signed agreements and security certifications up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.
         </p>
       </div>
-      {rows.length === 0 ? (
+      {EXPIRING_SOON.length === 0 ? (
         <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
           <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
           <p className="text-body-base text-text-near-black font-semibold">Nothing expiring within 60 days</p>
-          <p className="text-metadata text-text-faint mt-1">Signed agreements will appear here as their renewal date approaches.</p>
+          <p className="text-metadata text-text-faint mt-1">Agreements and security documents will appear here as their renewal date approaches.</p>
         </div>
       ) : (
         <div className="overflow-x-auto flex-1">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border-hairline bg-surface-container-low">
-                {['Supplier', 'Renewal Date', 'Days', 'Bucket'].map((h) => (
+                {['Supplier', 'Document', 'Renewal Date', 'Days', 'Bucket'].map((h) => (
                   <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
                     {h}
                   </th>
@@ -762,13 +793,14 @@ function ExpiringDocsCard() {
               </tr>
             </thead>
             <tbody className="text-body-base text-on-surface">
-              {rows.map((row) => (
+              {EXPIRING_SOON.map((row) => (
                 <tr
-                  key={row.ref}
+                  key={`${row.ref}-${row.kind}`}
                   onClick={() => navigate(`/record-compliance/${row.ref}`)}
                   className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
                 >
                   <td className="px-5 py-3 group-hover:text-primary">{row.name}</td>
+                  <td className="px-5 py-3 text-text-faint">{row.kind}</td>
                   <td className="px-5 py-3 text-text-faint">{row.expiresOn}</td>
                   <td className="px-5 py-3 tabular-nums">{row.days < 0 ? `${-row.days}d overdue` : `${row.days}d`}</td>
                   <td className="px-5 py-3">
