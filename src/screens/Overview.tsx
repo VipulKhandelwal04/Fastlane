@@ -8,6 +8,7 @@ import { useRole, ROLE_DEFS, type AppRole } from '../data/roles';
 import { PRODUCT_REQUESTS } from '../data/requests';
 import { useOnboarding } from '../data/onboardingProgress';
 import { docLabel } from '../data/documents';
+import { RECORDS, TRACK_ORDER, type TrackState } from '../data/records';
 
 /**
  * Overview — the internal dashboard, scoped to the signed-in stakeholder.
@@ -53,12 +54,29 @@ interface RequestRow {
 
 type MainPanel = 'requests' | 'exceptions';
 
+/** The second card in the 'exceptions' panel — defaults to the (currently
+ *  always-empty) Expiring Invitations placeholder. Roles with a live,
+ *  VendorVault-derived rollup of their own swap it in here instead. */
+type ExtraCard = 'blockedByTrack' | 'awaitingSignature';
+
 interface RoleOverview {
   dayItems: DayItem[];
   rationale: string;
   stats: Stat[];
   panel: MainPanel;
+  extraCard?: ExtraCard;
 }
+
+// Live, record-derived figures — computed once from the shared RECORDS
+// dataset (src/data/records.ts) so Overview's stats can never drift from what
+// Reviewer Panel and the record detail screen are showing for the same data.
+const AWAITING_SIGNATURE = Object.values(RECORDS).filter((r) => r.agreement.status === 'Awaiting signature');
+const EXPIRING_SOON = Object.values(RECORDS).filter(
+  (r) => r.agreement.status === 'Signed' && (r.agreement.expiresInDays ?? Infinity) <= 60,
+);
+const NEAREST_EXPIRY = EXPIRING_SOON.length
+  ? Math.min(...EXPIRING_SOON.map((r) => r.agreement.expiresInDays as number))
+  : null;
 
 // --- Role-scoped content (would come from your API layer) -----------------
 
@@ -141,6 +159,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'Active Suppliers', value: '28', caption: 'Registry total', captionTone: 'success' },
     ],
     panel: 'exceptions',
+    extraCard: 'blockedByTrack',
   },
   it_security: {
     dayItems: [
@@ -216,8 +235,8 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       {
         node: (
           <>
-            <span className="font-semibold text-text-near-black">2 agreements</span> are ready to be drafted for suppliers
-            that cleared IT/Security.
+            <span className="font-semibold text-text-near-black">2 more agreements</span> will move to drafting once
+            their IT/Security track clears — none are ready yet.
           </>
         ),
         source: 'Agreements',
@@ -225,12 +244,24 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     ],
     rationale: 'Scoped to the legal track — vendor agreements and e-signature.',
     stats: [
-      { label: 'Out for Signature', value: '1', caption: 'Awaiting supplier', captionTone: 'warning' },
+      {
+        label: 'Out for Signature',
+        value: String(AWAITING_SIGNATURE.length),
+        caption: AWAITING_SIGNATURE.length ? 'Awaiting supplier' : 'None outstanding',
+        captionTone: AWAITING_SIGNATURE.length ? 'warning' : 'success',
+      },
       { label: 'To Draft', value: '2', caption: 'IT/Security cleared', captionTone: 'faint' },
       { label: 'Signed (7d)', value: '5', caption: 'Completed', captionTone: 'success' },
-      { label: 'Expiring Soon', value: '0', caption: 'None', captionTone: 'faint' },
+      {
+        label: 'Expiring Soon',
+        value: String(EXPIRING_SOON.length),
+        caption:
+          NEAREST_EXPIRY === null ? 'None' : NEAREST_EXPIRY < 0 ? `${-NEAREST_EXPIRY}d overdue` : `Nearest in ${NEAREST_EXPIRY}d`,
+        captionTone: EXPIRING_SOON.length ? 'warning' : 'faint',
+      },
     ],
     panel: 'exceptions',
+    extraCard: 'awaitingSignature',
   },
   director: {
     dayItems: [
@@ -453,6 +484,138 @@ function ExceptionsCard() {
   );
 }
 
+const TRACK_STATE_TONE: Record<TrackState, BadgeTone> = {
+  approved: 'success',
+  in_review: 'info',
+  pending: 'neutral',
+  stalled: 'error',
+};
+const TRACK_STATE_LABEL: Record<TrackState, string> = {
+  approved: 'Approved',
+  in_review: 'In review',
+  pending: 'Not started',
+  stalled: 'SLA breached',
+};
+
+/**
+ * Ported from VendorVault's CommandCenter pipeline strip + DepartmentOverview's
+ * live blocked/stalled counts: which track is holding up which supplier, at a
+ * glance, instead of Procurement having to open each record to find out.
+ * Scoped to Fastlane's three-track model (org-wide — the record dataset has no
+ * per-inviter attribution to narrow this to "suppliers you personally invited").
+ */
+function BlockedByTrackCard() {
+  const navigate = useNavigate();
+  const rows = Object.values(RECORDS)
+    .filter((r) => !r.approved)
+    .map((r) => {
+      const blockingTrack = r.blocker?.team ?? TRACK_ORDER.find((t) => r.tracks[t] !== 'approved') ?? null;
+      return { ref: r.ref, name: r.name, track: blockingTrack, state: blockingTrack ? r.tracks[blockingTrack] : 'approved' as TrackState };
+    });
+
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Blocked by Track</h3>
+        <p className="text-metadata text-text-faint mt-1">Which track is holding up each supplier still in review.</p>
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
+          <p className="text-body-base text-text-near-black font-semibold">Nothing blocked</p>
+          <p className="text-metadata text-text-faint mt-1">Every supplier in review is moving.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['Supplier', 'Track', 'State'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {rows.map((row) => (
+                <tr
+                  key={row.ref}
+                  onClick={() => navigate(`/record-compliance/${row.ref}`)}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 group-hover:text-primary">{row.name}</td>
+                  <td className="px-5 py-3 text-text-faint">{row.track ?? '—'}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone={TRACK_STATE_TONE[row.state]}>{TRACK_STATE_LABEL[row.state]}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Ported from VendorVault's Repository screen (per-vendor Contract/NDA
+ * sent-and-signed badges), re-scoped from VV's admin-only audience to Legal
+ * here — the live "awaiting signature" list Legal's Overview never had.
+ */
+function AwaitingSignatureCard() {
+  const navigate = useNavigate();
+  const rows = Object.values(RECORDS).filter((r) => r.agreement.status === 'Awaiting signature');
+
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Awaiting Signature</h3>
+        <p className="text-metadata text-text-faint mt-1">Agreements sent to the supplier, not yet countersigned.</p>
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
+          <p className="text-body-base text-text-near-black font-semibold">Nothing outstanding</p>
+          <p className="text-metadata text-text-faint mt-1">No agreements are waiting on a supplier signature.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['Supplier', 'Version', 'Days Out'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {rows.map((row) => (
+                <tr
+                  key={row.ref}
+                  onClick={() => navigate(`/record-compliance/${row.ref}`)}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 group-hover:text-primary">{row.name}</td>
+                  <td className="px-5 py-3 text-text-faint tabular-nums">{row.agreement.version}</td>
+                  <td className="px-5 py-3 tabular-nums">
+                    <Badge tone={(row.agreement.daysOutstanding ?? 0) > 0 ? 'warning' : 'neutral'}>
+                      {row.agreement.daysOutstanding}d
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function ExpiringInvitationsCard() {
   return (
     <Card as="section" className="flex flex-col">
@@ -510,7 +673,13 @@ export default function Overview() {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
               <ExceptionsCard />
-              <ExpiringInvitationsCard />
+              {content.extraCard === 'blockedByTrack' ? (
+                <BlockedByTrackCard />
+              ) : content.extraCard === 'awaitingSignature' ? (
+                <AwaitingSignatureCard />
+              ) : (
+                <ExpiringInvitationsCard />
+              )}
             </div>
           )}
 

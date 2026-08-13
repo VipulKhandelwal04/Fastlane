@@ -86,6 +86,22 @@ export interface TimelineEvent {
   current?: boolean;
 }
 
+export type AgreementStatus = 'Not sent' | 'Awaiting signature' | 'Signed';
+
+/** The vendor agreement's own lifecycle — separate from the Legal track's
+ *  approve/block state, since a track can be "in review" while the agreement
+ *  itself hasn't been drafted yet (see GlobeTrek: held on an upstream query). */
+export interface AgreementInfo {
+  status: AgreementStatus;
+  version: string;
+  signatory: string;
+  sentOn?: string; // set once sent for signature
+  daysOutstanding?: number; // only while 'Awaiting signature'
+  signedOn?: string; // only once 'Signed'
+  expiresOn?: string; // renewal date, only once 'Signed'
+  expiresInDays?: number; // only once 'Signed' — drives the "Expiring Soon" bucket
+}
+
 /** A review track stalled past its SLA and was escalated — surfaced as a
  *  blocking banner on the record until the escalation is resolved. */
 export interface Blocker {
@@ -118,6 +134,7 @@ export interface RecordData {
   reviewer: { name: string; avatar?: string };
   tracks: Record<TrackLabel, TrackState>;
   blocker?: Blocker;
+  agreement: AgreementInfo;
   identityMatch: string;
   bankFields: BankField[];
   documents: DocumentRow[];
@@ -223,6 +240,13 @@ const CONTOSO: RecordData = {
     systemActionAt: '12 minutes ago',
     nextAction: 'Awaiting IT/Security Lead response',
   },
+  agreement: {
+    status: 'Awaiting signature',
+    version: 'v1',
+    signatory: 'Contoso Heavy Industries Pvt Ltd — Authorized Signatory',
+    sentOn: 'Today, 9:20 AM',
+    daysOutstanding: 1,
+  },
   identityMatch: '98%',
   bankFields: [
     { label: 'Bank Name', value: 'HDFC Bank' },
@@ -261,7 +285,7 @@ const CONTOSO: RecordData = {
       team: 'Legal',
       reviewer: 'Rahul Menon',
       decision: 'Pending',
-      note: 'Vendor agreement issued for e-signature. Awaiting the supplier’s signature — running in parallel with the IT/Security and finance tracks.',
+      note: 'Vendor agreement (v1) issued for e-signature. Awaiting the supplier’s signature — 1 day outstanding.',
       at: 'Today, 9:20 AM',
     },
   ],
@@ -332,6 +356,14 @@ const TECHNOVA: RecordData = {
   onboarding: { label: 'Onboarded in', value: '9 days' },
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'approved', Finance: 'approved', Legal: 'approved' },
+  agreement: {
+    status: 'Signed',
+    version: 'v2 (Final)',
+    signatory: 'TechNova Solutions Ltd — Authorized Signatory',
+    signedOn: 'Oct 23, 2024',
+    expiresOn: 'Dec 8, 2024',
+    expiresInDays: 45,
+  },
   identityMatch: '99%',
   bankFields: [
     { label: 'Bank Name', value: 'ICICI Bank' },
@@ -436,6 +468,11 @@ const GLOBETREK: RecordData = {
   onboarding: { label: 'In review', value: '6 days' },
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'in_review', Finance: 'approved', Legal: 'pending' },
+  agreement: {
+    status: 'Not sent',
+    version: '—',
+    signatory: '—',
+  },
   identityMatch: '95%',
   bankFields: [
     { label: 'Bank Name', value: 'Axis Bank' },
