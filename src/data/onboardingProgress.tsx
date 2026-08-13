@@ -73,6 +73,23 @@ export interface ContractRecord {
   vendorId?: string; // issued by ERP on signing
 }
 
+/**
+ * A manual escalation action taken on a blocked review track — the fallback
+ * path when the automatic SLA-breach escalation (derived from the track's
+ * 'stalled' state, see data/records.ts) isn't enough on its own. Cross-actor:
+ * written from the record detail screen, read there and on the fleet-wide
+ * Escalations queue so a manual action shows up in both places immediately.
+ */
+export type EscalationAction = 'escalated' | 'reassigned';
+export interface EscalationLogEntry {
+  ref: string; // application ref, e.g. "APP-2024-08924"
+  team: string; // Compliance | Finance | Legal
+  action: EscalationAction;
+  actor: string; // who took the action
+  detail: string; // e.g. "Escalated to Compliance Director" / "Reassigned to Priya Nair"
+  at: string;
+}
+
 interface ProgressState {
   completed: string[];
   company: CompanySlice;
@@ -81,6 +98,7 @@ interface ProgressState {
   signatories: SignatoriesSlice;
   reuploadRequests: ReuploadRequest[];
   contracts: ContractRecord[];
+  escalations: EscalationLogEntry[];
 }
 
 const EMPTY: ProgressState = {
@@ -91,6 +109,7 @@ const EMPTY: ProgressState = {
   signatories: { name: '', designation: '', email: '' },
   reuploadRequests: [],
   contracts: [],
+  escalations: [],
 };
 
 const STORAGE_KEY = 'nw-onboarding-progress';
@@ -129,6 +148,7 @@ function load(): ProgressState {
       completed: parsed.completed ?? [],
       reuploadRequests: parsed.reuploadRequests ?? [],
       contracts: parsed.contracts ?? [],
+      escalations: parsed.escalations ?? [],
     } };
   } catch {
     return EMPTY;
@@ -160,6 +180,13 @@ interface OnboardingContextValue {
   signContract: (ref: string, signedBy: string) => void;
   /** The Vendor ID issued once a contract is signed, if any. */
   issuedVendorId: (ref: string) => string | undefined;
+  /** Manual escalation actions (fallback to the automatic SLA-breach escalation). */
+  escalations: EscalationLogEntry[];
+  escalationsFor: (ref: string, team: string) => EscalationLogEntry[];
+  /** Bumps a stalled review track back up the chain — e.g. to the team's director. */
+  escalateNow: (ref: string, team: string, actor: string, escalatedTo: string) => void;
+  /** Hands a stalled review off to a different named reviewer on the same team. */
+  reassignBlocker: (ref: string, team: string, actor: string, newOwner: string) => void;
   /**
    * Clear one applicant's onboarding FORM progress (completed steps + entered
    * company/documents/banking/signatories) for a fresh registration, while keeping
@@ -249,12 +276,31 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
         };
       }),
     issuedVendorId: (ref) => state.contracts.find((c) => c.ref === ref && c.status === 'signed')?.vendorId,
+    escalations: state.escalations,
+    escalationsFor: (ref, team) => state.escalations.filter((e) => e.ref === ref && e.team === team),
+    escalateNow: (ref, team, actor, escalatedTo) =>
+      update((p) => ({
+        ...p,
+        escalations: [
+          ...p.escalations,
+          { ref, team, action: 'escalated', actor, detail: `Escalated to ${escalatedTo}`, at: 'Just now' },
+        ],
+      })),
+    reassignBlocker: (ref, team, actor, newOwner) =>
+      update((p) => ({
+        ...p,
+        escalations: [
+          ...p.escalations,
+          { ref, team, action: 'reassigned', actor, detail: `Reassigned to ${newOwner}`, at: 'Just now' },
+        ],
+      })),
     resetProgress: () =>
       update((p) => ({
         ...EMPTY,
         // Keep cross-actor state — it belongs to other vendors' records, not this form.
         reuploadRequests: p.reuploadRequests,
         contracts: p.contracts,
+        escalations: p.escalations,
       })),
     reset: () => update(() => EMPTY),
   };

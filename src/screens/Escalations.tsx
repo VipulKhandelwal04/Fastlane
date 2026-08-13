@@ -4,11 +4,20 @@ import { Card } from '../components/Card';
 import { Badge, type BadgeTone } from '../components/Badge';
 import { AiCard } from '../components/AiCard';
 import { AppShell } from '../components/shells/AppShell';
+import { RECORDS, formatOverdue } from '../data/records';
+import { useOnboarding } from '../data/onboardingProgress';
 
 /**
  * Escalations — escalated-case queue for the Assessments area.
  * (app-shell + AI triage summary + background-failure alert + attention table
  * + immutable override log). Uses the shared component library.
+ *
+ * The vendor-onboarding rows are derived live from data/records.ts (the same
+ * source the record detail screen reads) so a blocked supplier reads
+ * identically in both places, and a manual Reassign/Escalate now action taken
+ * on the record screen shows up here immediately. The background-job and
+ * generic-assessment rows below them are illustrative of the queue's broader
+ * scope (it covers more than vendor onboarding) and aren't tied to a record.
  */
 
 // --- Types & data (would come from your API layer) ------------------------
@@ -25,6 +34,8 @@ interface EscalationRow {
   tone: BadgeTone;
   detail: string;
   overdue: string;
+  /** Application ref to open on click, for rows backed by a real record. */
+  ref?: string;
 }
 
 interface OverrideEntry {
@@ -42,9 +53,6 @@ const OVERDUE_COLOR: Record<BadgeTone, string> = {
   success: 'text-status-green',
 };
 
-const OPEN_COUNT = 12;
-const PENDING_COUNT = 10;
-
 const FOOTER_LINKS = ['Privacy Policy', 'Terms of Service', 'Compliance', 'Help Center'];
 
 const AI_SUMMARY =
@@ -61,15 +69,10 @@ const FAILED_JOBS: FailedJob[] = [
   { name: 'Supplier Email Batch', detail: 'SMTP server unreachable' },
 ];
 
-const ESCALATIONS: EscalationRow[] = [
-  {
-    id: 'APP-9921',
-    status: 'Blocked',
-    statusIcon: 'block',
-    tone: 'error',
-    detail: 'GST certificate rejected — awaiting supplier re-upload',
-    overdue: '48h',
-  },
+// Illustrative of the queue's broader scope — background jobs and generic
+// assessment SLAs aren't vendor-onboarding records, so they aren't derived
+// from data/records.ts the way the vendor rows below are.
+const STATIC_ESCALATIONS: EscalationRow[] = [
   {
     id: 'ASM-442',
     status: 'SLA breach',
@@ -95,6 +98,29 @@ const ESCALATIONS: EscalationRow[] = [
     overdue: '72h',
   },
 ];
+
+/** Any record whose review is currently blocked (auto-escalated on SLA
+ *  breach), plus a note on the most recent manual action taken against it. */
+function vendorEscalationRows(escalationLog: { ref: string; detail: string; actor: string; at: string }[]): EscalationRow[] {
+  return Object.values(RECORDS)
+    .filter((r) => r.blocker)
+    .map((r) => {
+      const b = r.blocker!;
+      const manual = escalationLog.filter((e) => e.ref === r.ref);
+      const latest = manual[manual.length - 1];
+      return {
+        id: r.ref,
+        ref: r.ref,
+        status: 'Blocked',
+        statusIcon: 'block',
+        tone: 'error' as BadgeTone,
+        detail: latest
+          ? `${r.name} — ${b.reason} · ${latest.detail} (${latest.actor})`
+          : `${r.name} — ${b.reason}`,
+        overdue: formatOverdue(b.slaRemainingMinutes),
+      };
+    });
+}
 
 const OVERRIDE_LOG: OverrideEntry[] = [
   {
@@ -155,13 +181,13 @@ function BackgroundFailureAlert() {
   );
 }
 
-function AttentionTable() {
+function AttentionTable({ rows }: { rows: EscalationRow[] }) {
   const navigate = useNavigate();
   return (
     <Card as="section">
       <div className="px-6 py-4 border-b border-border-hairline flex items-center justify-between bg-surface-bright">
         <h2 className="text-headline-md text-text-near-black">Needs your attention</h2>
-        <span className="text-metadata text-text-faint">{PENDING_COUNT} records pending review</span>
+        <span className="text-metadata text-text-faint">{rows.length} records pending review</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
@@ -178,10 +204,10 @@ function AttentionTable() {
             </tr>
           </thead>
           <tbody className="text-body-base divide-y divide-border-hairline">
-            {ESCALATIONS.map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.id}
-                onClick={() => navigate('/record-compliance')}
+                onClick={() => navigate(row.ref ? `/record-compliance/${row.ref}` : '/record-compliance')}
                 className="hover:bg-surface-sunken transition-colors cursor-pointer"
               >
                 <td className="py-3 px-6 tabular-nums text-tabular-mono text-primary hover:underline">{row.id}</td>
@@ -242,19 +268,22 @@ function OverrideLog() {
 // --- Screen ---------------------------------------------------------------
 
 export default function Escalations() {
+  const { escalations } = useOnboarding();
+  const rows = [...vendorEscalationRows(escalations), ...STATIC_ESCALATIONS];
+
   return (
     <AppShell activeNav="Assessments">
       <div className="flex-1 p-margin-mobile md:p-margin-desktop space-y-gutter max-w-7xl mx-auto w-full">
         <header className="flex items-baseline gap-4">
           <h1 className="text-display-h1-mobile md:text-display-h1 text-text-near-black">Escalations</h1>
           <Badge tone="error" className="px-3 py-1">
-            {OPEN_COUNT}
+            {rows.length}
           </Badge>
         </header>
 
         <AiTriageCard />
         <BackgroundFailureAlert />
-        <AttentionTable />
+        <AttentionTable rows={rows} />
         <OverrideLog />
       </div>
 

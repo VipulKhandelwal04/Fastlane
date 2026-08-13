@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../Icon';
 import { PoweredBy } from '../PoweredBy';
+import { ThemeToggle } from '../ThemeToggle';
 
 /**
  * Split-panel layout for entry screens (sign-ins + portal chooser).
@@ -74,12 +75,13 @@ export function AuthShell({
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans lg:flex-row">
       {/* Brand panel — desktop only */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-on-primary-fixed via-primary to-primary-container p-12 text-on-primary lg:flex lg:w-[44%] lg:flex-col lg:justify-between xl:w-[40%]">
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-on-primary-fixed via-brand to-primary-container p-12 text-on-primary lg:flex lg:w-[44%] lg:flex-col lg:justify-between xl:w-[40%]">
         <PanelGrid />
         <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-primary-fixed/20 blur-3xl" />
 
-        <div className="relative">
+        <div className="relative flex items-center justify-between">
           <PortalWordmark label={portalLabel} onDark />
+          <ThemeToggle onDark />
         </div>
 
         <div className="relative flex flex-col gap-6">
@@ -106,8 +108,9 @@ export function AuthShell({
       </aside>
 
       {/* Slim brand header — mobile only */}
-      <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-primary to-primary-container px-margin-mobile py-3.5 text-on-primary lg:hidden">
+      <div className="relative flex items-center justify-between overflow-hidden bg-gradient-to-r from-brand to-primary-container px-margin-mobile py-3.5 text-on-primary lg:hidden">
         <PortalWordmark label={portalLabel} onDark />
+        <ThemeToggle onDark />
       </div>
 
       {/* Content column — form / chooser (min-h-full centers when short, scrolls when tall) */}

@@ -1,0 +1,532 @@
+import type { BadgeTone } from '../components/Badge';
+
+/**
+ * Supplier onboarding records — the single source of truth for a record's
+ * full internal-review state (documents, verification, review tracks,
+ * blockers). Shared between the record detail screen and any fleet-wide view
+ * (e.g. the Escalations queue) that needs to know which records are blocked,
+ * so a stalled track reads the same everywhere instead of two disconnected
+ * mock datasets telling different stories about the same supplier.
+ */
+
+// --- Types ------------------------------------------------------------
+
+export type DocStatus = 'Verified' | 'In Review' | 'Missing';
+export type StageState = 'done' | 'current' | 'upcoming';
+export type TrackState = 'approved' | 'in_review' | 'pending' | 'stalled';
+export type TrackLabel = 'Compliance' | 'Finance' | 'Legal';
+
+export interface DocumentRow {
+  type: string;
+  icon: string;
+  uploaded: string;
+  status: DocStatus;
+}
+
+export interface BankField {
+  label: string;
+  value: string;
+  mono?: boolean;
+}
+
+export type CheckStatus = 'Verified' | 'Failed' | 'Pending';
+export interface VerificationCheck {
+  label: string;
+  method: string;
+  status: CheckStatus;
+  checkedAt: string;
+}
+
+export type ReviewDecision = 'Approved' | 'Pending' | 'Blocked';
+export interface ReviewNote {
+  team: TrackLabel;
+  reviewer: string;
+  decision: ReviewDecision;
+  note: string;
+  at: string;
+}
+
+/**
+ * Internal note — staff-to-staff discussion on a record, scoped to the reviewing
+ * teams. This is NOT vendor-facing: all communication WITH the supplier happens in
+ * the Support section via the ticketing system.
+ */
+export interface CommMessage {
+  team: TrackLabel;
+  name: string;
+  at: string;
+  body: string;
+}
+
+export type TicketStatus = 'Open' | 'Answered' | 'Closed';
+export interface SupportTicket {
+  id: string;
+  subject: string;
+  status: TicketStatus;
+  updated: string;
+}
+
+export interface EvidenceItem {
+  label: string;
+  kind: string;
+  source: string;
+  date: string;
+  icon: string;
+}
+
+export interface HistoryEntry {
+  at: string;
+  actor: string;
+  event: string;
+}
+
+export interface TimelineEvent {
+  time: string;
+  text: string;
+  current?: boolean;
+}
+
+/** A review track stalled past its SLA and was escalated — surfaced as a
+ *  blocking banner on the record until the escalation is resolved. */
+export interface Blocker {
+  team: TrackLabel;
+  owner: string;
+  reason: string;
+  slaRemainingMinutes: number;
+  slaTotalMinutes: number;
+  systemAction: string;
+  systemActionAt: string;
+  nextAction: string;
+}
+
+/** Everything that varies from one supplier's record to another. */
+export interface RecordData {
+  ref: string;
+  name: string;
+  legalName: string;
+  status: string;
+  statusTone: BadgeTone;
+  approved: boolean;
+  vendorId: string | null;
+  gstin: string;
+  pan: string;
+  category: string;
+  turnoverBand: string;
+  raisedOn: string;
+  /** Onboarding duration: submitted→approved for approved records, else elapsed. */
+  onboarding: { label: string; value: string };
+  reviewer: { name: string; avatar?: string };
+  tracks: Record<TrackLabel, TrackState>;
+  blocker?: Blocker;
+  identityMatch: string;
+  bankFields: BankField[];
+  documents: DocumentRow[];
+  verificationChecks: VerificationCheck[];
+  reviewNotes: ReviewNote[];
+  messages: CommMessage[];
+  supportTickets: SupportTicket[];
+  evidence: EvidenceItem[];
+  history: HistoryEntry[];
+  timeline: TimelineEvent[];
+  overviewKpis: { label: string; value: string }[];
+  aiSummary: string;
+}
+
+export const TRACK_ORDER: TrackLabel[] = ['Compliance', 'Finance', 'Legal'];
+
+/** Renders an SLA overdue amount (minutes) as "Xh Ym over" — shared by the
+ *  record detail's BlockedBanner and the fleet-wide Escalations queue so both
+ *  read the same clock the same way. */
+export function formatOverdue(minutes: number): string {
+  const abs = Math.abs(minutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+export const allTracksApproved = (r: RecordData) => TRACK_ORDER.every((t) => r.tracks[t] === 'approved');
+
+/** Named reviewers per track — used to populate the "Reassign" picker on a
+ *  blocked record with plausible alternates to the current owner. */
+export const TEAM_MEMBERS: Record<TrackLabel, string[]> = {
+  Compliance: ['Sarah Jenkins', 'Priya Nair'],
+  Finance: ['Michael Chen', 'Ananya Kapoor'],
+  Legal: ['Rahul Menon', 'Vikram Oberoi'],
+};
+
+export interface EscalationLevel {
+  level: 'L1' | 'L2';
+  title: string;
+  name: string;
+}
+
+/**
+ * Manual escalation chain per track, one rung above the automatic Lead
+ * escalation already baked into a record's `blocker.systemAction`. "Escalate
+ * now" climbs to L1 (the team's Director) on its first two clicks; a third
+ * click without a response skips straight to L2 (the team's executive) —
+ * there's no point re-escalating to the same person a third time, so this is
+ * also the hard ceiling: once at L2 there's nowhere further to escalate to.
+ */
+export const ESCALATION_CHAIN: Record<TrackLabel, EscalationLevel[]> = {
+  Compliance: [
+    { level: 'L1', title: 'Compliance Director', name: 'Rohan Malik' },
+    { level: 'L2', title: 'Chief Compliance Officer', name: 'Ritu Sharma' },
+  ],
+  Finance: [
+    { level: 'L1', title: 'Finance Director', name: 'Karan Bhatt' },
+    { level: 'L2', title: 'Chief Financial Officer', name: 'Meera Iyer' },
+  ],
+  Legal: [
+    { level: 'L1', title: 'Legal Director', name: 'Farah Khan' },
+    { level: 'L2', title: 'General Counsel', name: 'Arjun Nair' },
+  ],
+};
+
+/** Which level a manual "Escalate now" click lands on, given how many manual
+ *  escalations already happened on this track (0 = none yet). */
+export function escalationLevelFor(team: TrackLabel, priorEscalations: number): EscalationLevel {
+  const chain = ESCALATION_CHAIN[team];
+  return priorEscalations + 1 >= 3 ? chain[1] : chain[0];
+}
+
+const REVIEWER_AVATAR =
+  'https://lh3.googleusercontent.com/aida-public/AB6AXuCkuWFXO2LU5Q5zgW8KNgsRfEMYFRRIdjnzrx0YsfuKrVEtLdcRzh578KXpnXX6Z5Inpds2qeopoMdip5zcBKZzlptzI1qqK_Xv_nbI4vlGTb0-5ftmL0OkR3M8EWK7ZoKwRu3JmCNxcZqKLDymgIXa6zcpWnWxIFpBLkjosoceHTKsjedRNdey-1nuuGlilTTWGZilZIz5Qb2lpwfWmh9291AAZ6QyrUioz3v4i4CNgrQEkCK5wSuj';
+
+// --- Records dataset (would come from your API layer) ---------------------
+
+const CONTOSO: RecordData = {
+  ref: 'APP-2024-08924',
+  name: 'Contoso Heavy Industries',
+  legalName: 'Contoso Heavy Industries Pvt Ltd',
+  status: 'In Review',
+  statusTone: 'info',
+  approved: false,
+  vendorId: null,
+  gstin: '27AABCC1234M1Z8',
+  pan: 'AABCC1234M',
+  category: 'Industrial Mfg',
+  turnoverBand: 'Large (>₹250 Cr)',
+  raisedOn: 'Oct 24, 2024',
+  onboarding: { label: 'In review', value: '14 days' },
+  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
+  tracks: { Compliance: 'stalled', Finance: 'approved', Legal: 'in_review' },
+  blocker: {
+    team: 'Compliance',
+    owner: 'Sarah Jenkins',
+    reason: 'Compliance review has breached its SLA. No response after two reminders.',
+    slaRemainingMinutes: -37,
+    slaTotalMinutes: 240,
+    systemAction: 'Escalated to Compliance Lead — Priya Nair',
+    systemActionAt: '12 minutes ago',
+    nextAction: 'Awaiting Compliance Lead response',
+  },
+  identityMatch: '98%',
+  bankFields: [
+    { label: 'Bank Name', value: 'HDFC Bank' },
+    { label: 'IFSC Code', value: 'HDFC0001234', mono: true },
+    { label: 'Account Number', value: 'XXXXXX4420', mono: true },
+    { label: 'Account Holder', value: 'Contoso Heavy Industries Pvt Ltd' },
+  ],
+  documents: [
+    { type: 'GST Certificate', icon: 'description', uploaded: 'Oct 24, 2024', status: 'Verified' },
+    { type: 'PAN Card', icon: 'badge', uploaded: 'Oct 24, 2024', status: 'Verified' },
+    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Oct 24, 2024', status: 'In Review' },
+  ],
+  verificationChecks: [
+    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Oct 24, 10:05' },
+    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Oct 24, 10:05' },
+    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Oct 24, 10:12' },
+    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Oct 24, 10:06' },
+    { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
+  ],
+  reviewNotes: [
+    {
+      team: 'Compliance',
+      reviewer: 'Sarah Jenkins',
+      decision: 'Blocked',
+      note: 'GSTIN, PAN and legal name verified. The incorporation document review has gone unanswered past its SLA — escalated to the Compliance Lead.',
+      at: 'Today, 10:42 AM',
+    },
+    {
+      team: 'Finance',
+      reviewer: 'Michael Chen',
+      decision: 'Approved',
+      note: 'Bank account confirmed via NPCI name-match. Account holder name matches the registered legal name.',
+      at: 'Oct 24, 4:10 PM',
+    },
+    {
+      team: 'Legal',
+      reviewer: 'Rahul Menon',
+      decision: 'Pending',
+      note: 'Vendor agreement issued for e-signature. Awaiting the supplier’s signature — running in parallel with the compliance and finance tracks.',
+      at: 'Today, 9:20 AM',
+    },
+  ],
+  messages: [
+    {
+      team: 'Finance',
+      name: 'Michael Chen',
+      at: 'Oct 24, 11:00 AM',
+      body: 'Bank account cleared via NPCI name-match — no exceptions. Finance track approved.',
+    },
+    {
+      team: 'Compliance',
+      name: 'Priya Nair',
+      at: 'Oct 24, 2:30 PM',
+      body: 'Incorporation document is with me for review. Queried the supplier for a clearer scan via Support (TIC-4471); holding compliance sign-off until it lands.',
+    },
+  ],
+  supportTickets: [
+    { id: 'TIC-4471', subject: 'Trouble uploading incorporation document', status: 'Closed', updated: 'Oct 24' },
+    { id: 'TIC-4468', subject: 'GSTIN shows pending verification', status: 'Closed', updated: 'Oct 24' },
+  ],
+  evidence: [
+    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Oct 24', icon: 'verified' },
+    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Oct 24', icon: 'account_balance' },
+    { label: 'GST Certificate.pdf', kind: 'Uploaded document', source: 'Supplier', date: 'Oct 24', icon: 'description' },
+    { label: 'Identity match report', kind: 'KYC report', source: 'Stripe Identity', date: 'Oct 24', icon: 'fingerprint' },
+  ],
+  history: [
+    { at: '12 minutes ago', actor: 'System', event: 'SLA breached — escalated to Compliance Lead Priya Nair' },
+    { at: 'Today, 10:42 AM', actor: 'Sarah Jenkins', event: 'Compliance reviewing incorporation document' },
+    { at: 'Today, 9:20 AM', actor: 'Rahul Menon', event: 'Legal issued vendor agreement for e-signature' },
+    { at: 'Oct 24, 4:10 PM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
+    { at: 'Oct 24, 3:15 PM', actor: 'Supplier', event: 'Incorporation document uploaded' },
+    { at: 'Oct 24, 10:12 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
+    { at: 'Oct 24, 10:05 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
+    { at: 'Oct 24, 9:02 AM', actor: 'System', event: 'Entered Review — compliance, finance and legal tracks opened' },
+    { at: 'Oct 24, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
+  ],
+  timeline: [
+    { time: '12 minutes ago', text: 'SLA breached — escalated to Compliance Lead Priya Nair', current: true },
+    { time: 'Today, 10:42 AM', text: 'Compliance is reviewing the incorporation document' },
+    { time: 'Today, 9:20 AM', text: 'Legal issued the vendor agreement for e-signature' },
+    { time: 'Oct 24, 4:10 PM', text: 'Finance approved the bank account' },
+  ],
+  overviewKpis: [
+    { label: 'Current stage', value: 'Review' },
+    { label: 'Review tracks', value: '1 / 3 approved' },
+    { label: 'Identity match', value: '98%' },
+    { label: 'Days in review', value: '14' },
+  ],
+  aiSummary:
+    'Contoso Heavy Industries is a large industrial-manufacturing supplier currently under review. Finance has approved the bank account. Compliance has breached its SLA on the incorporation document and was auto-escalated to the Compliance Lead; legal is awaiting the signed vendor agreement in parallel. Final approval is gated on all three.',
+};
+
+const TECHNOVA: RecordData = {
+  ref: 'APP-2024-08815',
+  name: 'TechNova Solutions',
+  legalName: 'TechNova Solutions Ltd',
+  status: 'Active',
+  statusTone: 'success',
+  approved: true,
+  vendorId: 'V-100482',
+  gstin: '27AAACT2727Q1Z7',
+  pan: 'AAACT2727Q',
+  category: 'Information Technology',
+  turnoverBand: 'Mid (₹50–250 Cr)',
+  raisedOn: 'Oct 15, 2024',
+  onboarding: { label: 'Onboarded in', value: '9 days' },
+  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
+  tracks: { Compliance: 'approved', Finance: 'approved', Legal: 'approved' },
+  identityMatch: '99%',
+  bankFields: [
+    { label: 'Bank Name', value: 'ICICI Bank' },
+    { label: 'IFSC Code', value: 'ICIC0000456', mono: true },
+    { label: 'Account Number', value: 'XXXXXX7781', mono: true },
+    { label: 'Account Holder', value: 'TechNova Solutions Ltd' },
+  ],
+  documents: [
+    { type: 'GST Certificate', icon: 'description', uploaded: 'Oct 15, 2024', status: 'Verified' },
+    { type: 'PAN Card', icon: 'badge', uploaded: 'Oct 15, 2024', status: 'Verified' },
+    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Oct 16, 2024', status: 'Verified' },
+  ],
+  verificationChecks: [
+    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Oct 16, 09:40' },
+    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Oct 16, 09:40' },
+    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Oct 17, 11:20' },
+    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Oct 16, 09:41' },
+    { label: 'Incorporation document', method: 'Manual document review', status: 'Verified', checkedAt: 'Oct 20, 15:05' },
+  ],
+  reviewNotes: [
+    {
+      team: 'Compliance',
+      reviewer: 'Sarah Jenkins',
+      decision: 'Approved',
+      note: 'All statutory documents verified. GSTIN, PAN, legal name and incorporation all clear.',
+      at: 'Oct 20, 3:10 PM',
+    },
+    {
+      team: 'Finance',
+      reviewer: 'Michael Chen',
+      decision: 'Approved',
+      note: 'Bank account confirmed via NPCI name-match. No adverse findings.',
+      at: 'Oct 17, 11:30 AM',
+    },
+    {
+      team: 'Legal',
+      reviewer: 'Rahul Menon',
+      decision: 'Approved',
+      note: 'Vendor agreement signed and countersigned. Filed to the contract registry.',
+      at: 'Oct 23, 5:45 PM',
+    },
+  ],
+  messages: [
+    {
+      team: 'Legal',
+      name: 'Rahul Menon',
+      at: 'Oct 23, 5:45 PM',
+      body: 'Signed vendor agreement reviewed and filed to the contract registry. Legal track approved.',
+    },
+    {
+      team: 'Compliance',
+      name: 'Deepa Iyer',
+      at: 'Oct 24, 9:30 AM',
+      body: 'All three tracks cleared. Approving the vendor — Vendor ID V-100482 issued to ERP.',
+    },
+  ],
+  supportTickets: [
+    { id: 'TIC-4402', subject: 'Confirming IFSC on file', status: 'Closed', updated: 'Oct 17' },
+  ],
+  evidence: [
+    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Oct 16', icon: 'verified' },
+    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Oct 17', icon: 'account_balance' },
+    { label: 'Signed vendor agreement.pdf', kind: 'Executed agreement', source: 'DocuSign', date: 'Oct 23', icon: 'gavel' },
+    { label: 'Approval certificate.pdf', kind: 'Onboarding approval', source: 'Northwind', date: 'Oct 24', icon: 'workspace_premium' },
+  ],
+  history: [
+    { at: 'Oct 24, 9:30 AM', actor: 'Deepa Iyer', event: 'Vendor approved — Vendor ID V-100482 issued' },
+    { at: 'Oct 23, 5:45 PM', actor: 'Rahul Menon', event: 'Legal approved signed vendor agreement' },
+    { at: 'Oct 20, 3:10 PM', actor: 'Sarah Jenkins', event: 'Compliance approved statutory documents' },
+    { at: 'Oct 17, 11:30 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
+    { at: 'Oct 16, 9:40 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
+    { at: 'Oct 15, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
+  ],
+  timeline: [
+    { time: 'Oct 24, 9:30 AM', text: 'Vendor approved — Vendor ID V-100482 issued', current: true },
+    { time: 'Oct 23, 5:45 PM', text: 'Legal approved the signed agreement' },
+    { time: 'Oct 20, 3:10 PM', text: 'Compliance cleared statutory documents' },
+  ],
+  overviewKpis: [
+    { label: 'Current stage', value: 'Approved' },
+    { label: 'Review tracks', value: '3 / 3 approved' },
+    { label: 'Identity match', value: '99%' },
+    { label: 'Onboarded in', value: '9 days' },
+  ],
+  aiSummary:
+    'TechNova Solutions is an approved, active IT supplier. All three tracks — compliance, finance and legal — are signed off, and Vendor ID V-100482 has been issued for purchase orders. Onboarding completed in 9 days.',
+};
+
+const GLOBETREK: RecordData = {
+  ref: 'APP-2024-08841',
+  name: 'GlobeTrek Logistics',
+  legalName: 'GlobeTrek Logistics Pvt Ltd',
+  status: 'In Review',
+  statusTone: 'info',
+  approved: false,
+  vendorId: null,
+  gstin: '29AABCG1234K1Z2',
+  pan: 'AABCG1234K',
+  category: 'Freight & Logistics',
+  turnoverBand: 'Small (<₹50 Cr)',
+  raisedOn: 'Nov 02, 2024',
+  onboarding: { label: 'In review', value: '6 days' },
+  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
+  tracks: { Compliance: 'in_review', Finance: 'approved', Legal: 'pending' },
+  identityMatch: '95%',
+  bankFields: [
+    { label: 'Bank Name', value: 'Axis Bank' },
+    { label: 'IFSC Code', value: 'UTIB0002210', mono: true },
+    { label: 'Account Number', value: 'XXXXXX3092', mono: true },
+    { label: 'Account Holder', value: 'GlobeTrek Logistics Pvt Ltd' },
+  ],
+  documents: [
+    { type: 'GST Certificate', icon: 'description', uploaded: 'Nov 02, 2024', status: 'Verified' },
+    { type: 'PAN Card', icon: 'badge', uploaded: 'Nov 02, 2024', status: 'Verified' },
+    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Nov 03, 2024', status: 'In Review' },
+  ],
+  verificationChecks: [
+    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Nov 02, 14:20' },
+    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Nov 02, 14:20' },
+    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Nov 03, 10:05' },
+    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Nov 02, 14:22' },
+    { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
+  ],
+  reviewNotes: [
+    {
+      team: 'Compliance',
+      reviewer: 'Sarah Jenkins',
+      decision: 'Pending',
+      note: 'Incorporation certificate is legible but the registered address differs from the GST record — querying the supplier before clearing.',
+      at: 'Nov 05, 11:15 AM',
+    },
+    {
+      team: 'Finance',
+      reviewer: 'Michael Chen',
+      decision: 'Approved',
+      note: 'Bank account confirmed via NPCI name-match. Account holder matches the legal name.',
+      at: 'Nov 03, 10:20 AM',
+    },
+    {
+      team: 'Legal',
+      reviewer: 'Unassigned',
+      decision: 'Pending',
+      note: 'Vendor agreement not yet issued — held until Compliance resolves the address discrepancy.',
+      at: '—',
+    },
+  ],
+  messages: [
+    {
+      team: 'Finance',
+      name: 'Michael Chen',
+      at: 'Nov 03, 3:10 PM',
+      body: 'Bank account name-match passed. Finance track approved.',
+    },
+    {
+      team: 'Compliance',
+      name: 'Priya Nair',
+      at: 'Nov 05, 11:20 AM',
+      body: 'Registered address on the incorporation certificate differs from the GST record. Raised a query to the supplier via Support (TIC-4490) and requested a re-upload; holding compliance sign-off until resolved. Legal track not opened yet.',
+    },
+  ],
+  supportTickets: [
+    { id: 'TIC-4490', subject: 'Which address should the certificate show?', status: 'Answered', updated: 'Nov 05' },
+  ],
+  evidence: [
+    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Nov 02', icon: 'verified' },
+    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Nov 03', icon: 'account_balance' },
+    { label: 'Incorporation certificate.pdf', kind: 'Uploaded document', source: 'Supplier', date: 'Nov 03', icon: 'description' },
+  ],
+  history: [
+    { at: 'Nov 05, 11:15 AM', actor: 'Sarah Jenkins', event: 'Compliance queried address discrepancy' },
+    { at: 'Nov 03, 10:20 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
+    { at: 'Nov 03, 10:05 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
+    { at: 'Nov 02, 2:20 PM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
+    { at: 'Nov 02, 9:10 AM', actor: 'System', event: 'Entered Review — compliance and finance tracks opened' },
+    { at: 'Nov 02, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
+  ],
+  timeline: [
+    { time: 'Nov 05, 11:15 AM', text: 'Compliance queried an address discrepancy', current: true },
+    { time: 'Nov 03, 10:20 AM', text: 'Finance approved the bank account' },
+    { time: 'Nov 02, 2:20 PM', text: 'GSTIN and PAN verified' },
+  ],
+  overviewKpis: [
+    { label: 'Current stage', value: 'Review' },
+    { label: 'Review tracks', value: '1 / 3 approved' },
+    { label: 'Identity match', value: '95%' },
+    { label: 'Days in review', value: '6' },
+  ],
+  aiSummary:
+    'GlobeTrek Logistics is a freight & logistics supplier under review. Finance has approved the bank account. Compliance has queried an address mismatch on the incorporation certificate; the legal track has not opened yet. Final approval is gated on all three.',
+};
+
+export const RECORDS: Record<string, RecordData> = {
+  [CONTOSO.ref]: CONTOSO,
+  [TECHNOVA.ref]: TECHNOVA,
+  [GLOBETREK.ref]: GLOBETREK,
+};
+
+export const DEFAULT_RECORD = CONTOSO;

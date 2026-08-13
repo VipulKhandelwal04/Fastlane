@@ -2,13 +2,144 @@
 @tailwind components;
 @tailwind utilities;
 
+/**
+ * Design-token values, as "R G B" triplets consumed by tailwind.config.js's
+ * `rgb(var(--color-x) / <alpha-value>)` colors. `.dark` (toggled on <html> by
+ * ThemeProvider, src/data/theme.tsx) overrides only the tokens that actually
+ * change between schemes — the twelve `-fixed`/`-fixed-variant` roles are
+ * theme-invariant by design (M3 convention) and simply keep inheriting the
+ * :root value. Add a new color token in both places, never as a raw hex in a
+ * screen.
+ */
 @layer base {
+  :root {
+    color-scheme: light;
+    /* Theme-invariant, like the -fixed roles — the Fastlane brand-panel gradients
+       (AuthShell's side panel, FastlaneHome's hero) are a fixed brand identity,
+       not a themed neutral surface. `primary` itself DOES invert to a light tone
+       in dark mode (correct for text/icons on a dark neutral surface), which is
+       exactly why it can't double as this gradient's stop — that mix produced a
+       bright lavender streak through an otherwise-dark hero. */
+    --color-brand: 67 56 202;
+    --color-background: 250 250 249;
+    --color-surface: 250 250 249;
+    --color-surface-pure: 255 255 255;
+    --color-surface-sunken: 244 244 242;
+    --color-surface-bright: 250 250 249;
+    --color-surface-dim: 228 226 223;
+    --color-surface-tint: 79 70 229;
+    --color-surface-container-lowest: 255 255 255;
+    --color-surface-container-low: 246 246 244;
+    --color-surface-container: 240 239 236;
+    --color-surface-container-high: 234 232 228;
+    --color-surface-container-highest: 228 226 222;
+    --color-surface-variant: 231 229 226;
+    --color-primary: 67 56 202;
+    --color-primary-container: 79 70 229;
+    --color-primary-fixed: 224 231 255;
+    --color-primary-fixed-dim: 199 210 254;
+    /* Also theme-invariant in practice, alongside the -fixed roles above: every
+       real usage in this app pairs on-primary with primary-container or the
+       fixed brand gradient (index.css --color-brand), never with the `primary`
+       token itself — and primary-container barely shifts between schemes, so
+       on-primary stays white in both rather than flipping to a dark tone that
+       goes near-invisible on what's still a dark surface. See .dark below. */
+    --color-on-primary: 255 255 255;
+    --color-on-primary-container: 199 210 254;
+    --color-on-primary-fixed: 30 27 75;
+    --color-on-primary-fixed-variant: 55 48 163;
+    --color-inverse-primary: 199 210 254;
+    --color-secondary: 106 106 106;
+    --color-secondary-container: 238 242 255;
+    --color-secondary-fixed: 238 242 255;
+    --color-secondary-fixed-dim: 199 210 254;
+    --color-on-secondary: 255 255 255;
+    --color-on-secondary-container: 67 56 202;
+    --color-on-secondary-fixed: 30 27 75;
+    --color-on-secondary-fixed-variant: 55 48 163;
+    --color-tertiary: 127 37 0;
+    --color-tertiary-container: 167 52 0;
+    --color-tertiary-fixed: 255 219 207;
+    --color-tertiary-fixed-dim: 255 181 156;
+    --color-on-tertiary: 255 255 255;
+    --color-on-tertiary-container: 255 201 183;
+    --color-on-tertiary-fixed: 57 12 0;
+    --color-on-tertiary-fixed-variant: 131 39 0;
+    --color-on-surface: 34 34 34;
+    --color-on-surface-variant: 63 63 63;
+    --color-inverse-surface: 41 37 36;
+    --color-inverse-on-surface: 250 249 247;
+    --color-outline: 143 143 143;
+    --color-outline-variant: 214 211 208;
+    --color-text-near-black: 34 34 34;
+    --color-text-faint: 111 111 111;
+    --color-border-hairline: 231 229 225;
+    --color-border-strong: 214 211 208;
+    --color-error: 186 26 26;
+    --color-error-container: 255 218 214;
+    --color-on-error: 255 255 255;
+    --color-on-error-container: 147 0 10;
+    --color-status-green: 21 128 61;
+    --color-status-amber: 161 98 7;
+    --color-status-red: 185 28 28;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --color-background: 23 22 20;
+    --color-surface: 23 22 20;
+    --color-surface-pure: 32 30 27;
+    --color-surface-sunken: 16 15 14;
+    --color-surface-bright: 38 36 31;
+    --color-surface-dim: 16 15 14;
+    --color-surface-tint: 129 140 248;
+    --color-surface-container-lowest: 16 15 14;
+    --color-surface-container-low: 28 26 23;
+    --color-surface-container: 32 30 27;
+    --color-surface-container-high: 43 41 37;
+    --color-surface-container-highest: 54 51 46;
+    --color-surface-variant: 63 59 53;
+    --color-primary: 165 180 252;
+    --color-primary-container: 67 56 202;
+    /* on-primary NOT overridden — stays white, see the :root comment above. */
+    --color-on-primary-container: 224 231 255;
+    --color-inverse-primary: 67 56 202;
+    --color-secondary: 163 163 163;
+    --color-secondary-container: 49 46 129;
+    --color-on-secondary: 30 27 75;
+    --color-on-secondary-container: 199 210 254;
+    --color-tertiary: 255 181 156;
+    --color-tertiary-container: 131 39 0;
+    --color-on-tertiary: 57 12 0;
+    --color-on-tertiary-container: 255 219 207;
+    --color-on-surface: 242 241 238;
+    --color-on-surface-variant: 202 199 193;
+    --color-inverse-surface: 242 241 238;
+    --color-inverse-on-surface: 32 30 27;
+    --color-outline: 143 139 133;
+    --color-outline-variant: 71 67 61;
+    --color-text-near-black: 242 241 238;
+    --color-text-faint: 155 150 142;
+    --color-border-hairline: 50 47 42;
+    --color-border-strong: 71 67 61;
+    --color-error: 255 180 171;
+    --color-error-container: 147 0 10;
+    --color-on-error: 105 0 5;
+    --color-on-error-container: 255 218 214;
+    --color-status-green: 74 222 128;
+    --color-status-amber: 251 191 36;
+    --color-status-red: 248 113 113;
+  }
+
   html {
     font-family: 'Inter', sans-serif;
   }
   body {
     background-color: theme('colors.background');
     color: theme('colors.text-near-black');
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
 }
 

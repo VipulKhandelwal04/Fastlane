@@ -4,10 +4,12 @@
 // a trust band, and a multi-column footer. Bespoke full-width layout (not the shared shells)
 // so the hero can bleed edge-to-edge; PoweredBy is kept at the very bottom.
 
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Button } from '../components/Button';
 import { PoweredBy } from '../components/PoweredBy';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 // --- Types & data (would come from your API layer) ------------------------
 
@@ -99,6 +101,72 @@ function Wordmark({ onDark = false }: { onDark?: boolean }) {
   );
 }
 
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  useEffect(() => {
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return reduced;
+}
+
+/**
+ * A soft indigo glow that follows the cursor across the hero — replaces the old
+ * fixed bottom-right blob with something that responds to the visitor instead of
+ * just sitting there. Position is set as `left`/`top` percentages of the hero
+ * (computed from the pointer's position within its bounding rect) with a 700ms
+ * CSS transition, so it eases toward the cursor rather than snapping to it; a
+ * `prefers-reduced-motion` visitor gets the same corner placement the old static
+ * blob had, with the mousemove listener never attached at all.
+ */
+// Fractional position within the hero the glow rests at before the first
+// mousemove and eases back to on mouseleave — matches the old static blob's
+// bottom-right corner. Module-level: a true constant, not per-render state.
+const GLOW_REST = { x: 0.82, y: 0.78 };
+
+function InteractiveGlow({ containerRef }: { containerRef: React.RefObject<HTMLElement | null> }) {
+  const reducedMotion = usePrefersReducedMotion();
+  const [pos, setPos] = useState(GLOW_REST);
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const el = containerRef.current;
+    if (!el) return;
+
+    const onMove = (e: globalThis.MouseEvent) => {
+      const rect = el.getBoundingClientRect();
+      setPos({ x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height });
+      setActive(true);
+    };
+    const onLeave = () => {
+      setActive(false);
+      setPos(GLOW_REST);
+    };
+
+    el.addEventListener('mousemove', onMove);
+    el.addEventListener('mouseleave', onLeave);
+    return () => {
+      el.removeEventListener('mousemove', onMove);
+      el.removeEventListener('mouseleave', onLeave);
+    };
+  }, [containerRef, reducedMotion]);
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-fixed/25 blur-3xl transition-[left,top,opacity] duration-700 ease-out ${
+        reducedMotion ? '' : active ? 'opacity-100' : 'opacity-50'
+      }`}
+      style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
+    />
+  );
+}
+
 /** Faint grid texture that gives the flat gradient hero some depth. Self-contained SVG. */
 function HeroTexture() {
   return (
@@ -121,14 +189,17 @@ function HeroTexture() {
 
 export default function FastlaneHome() {
   const navigate = useNavigate();
+  const heroRef = useRef<HTMLElement>(null);
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans">
       {/* ============ HERO (full-bleed) ============ */}
-      <section className="relative w-full overflow-hidden bg-gradient-to-br from-on-primary-fixed via-primary to-primary-container text-on-primary">
+      <section
+        ref={heroRef}
+        className="relative w-full overflow-hidden bg-gradient-to-br from-on-primary-fixed via-brand to-primary-container text-on-primary"
+      >
         <HeroTexture />
-        {/* soft glow bottom-right */}
-        <div className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-primary-fixed/20 blur-3xl" />
+        <InteractiveGlow containerRef={heroRef} />
 
         <div className="relative mx-auto w-full max-w-6xl px-margin-mobile md:px-margin-desktop">
           {/* Nav */}
@@ -141,9 +212,7 @@ export default function FastlaneHome() {
               <a href="#trust" className="hidden text-body-base text-primary-fixed transition-colors hover:text-on-primary sm:inline">
                 Security
               </a>
-              <a href="#" className="hidden text-body-base text-primary-fixed transition-colors hover:text-on-primary sm:inline">
-                Documentation
-              </a>
+              <ThemeToggle onDark />
               <button
                 type="button"
                 onClick={() => navigate('/portal-chooser')}
@@ -171,13 +240,6 @@ export default function FastlaneHome() {
               >
                 Enter the Northwind Traders portal
               </Button>
-              <a
-                href="#"
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-on-primary/25 px-6 py-3.5 text-base font-semibold text-on-primary transition-colors hover:bg-on-primary/10"
-              >
-                <Icon name="description" className="text-[18px]" />
-                View documentation
-              </a>
             </div>
           </div>
         </div>

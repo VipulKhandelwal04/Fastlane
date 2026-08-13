@@ -1,51 +1,61 @@
-import type { ReactNode } from 'react';
-import SuppliersDirectory from './SuppliersDirectory';
-import OnboardingCompany from './OnboardingCompany';
-import OnboardingRateCard from './OnboardingRateCard';
-import OnboardingDocuments from './OnboardingDocuments';
-import OnboardingBanking from './OnboardingBanking';
-import OnboardingSignatories from './OnboardingSignatories';
-import OnboardingReview from './OnboardingReview';
-import OnboardingSubmitting from './OnboardingSubmitting';
-import OnboardingConfirmation from './OnboardingConfirmation';
+import { lazy, type ReactNode } from 'react';
+
+/**
+ * Every screen loads on demand via `lazy()` instead of one ~570KB bundle
+ * loaded upfront regardless of which portal a visitor lands in — a supplier
+ * never needs the internal reviewer app's code, and vice versa. The
+ * `<Suspense>` boundary that shows while a chunk loads lives in router.tsx.
+ * `vite.config.ts`'s `manualChunks` groups these by portal (internal app /
+ * supplier onboarding & portal / auth & entry) so navigating screen-to-screen
+ * within one portal doesn't re-fetch a new chunk per screen.
+ */
+const SuppliersDirectory = lazy(() => import('./SuppliersDirectory'));
+const OnboardingCompany = lazy(() => import('./OnboardingCompany'));
+const OnboardingRateCard = lazy(() => import('./OnboardingRateCard'));
+const OnboardingDocuments = lazy(() => import('./OnboardingDocuments'));
+const OnboardingBanking = lazy(() => import('./OnboardingBanking'));
+const OnboardingSignatories = lazy(() => import('./OnboardingSignatories'));
+const OnboardingReview = lazy(() => import('./OnboardingReview'));
+const OnboardingSubmitting = lazy(() => import('./OnboardingSubmitting'));
+const OnboardingConfirmation = lazy(() => import('./OnboardingConfirmation'));
 // OnboardingValidationErrors merged into OnboardingCompany (inline validation).
-import Overview from './Overview';
-import SystemOverview from './SystemOverview';
-import Queue from './Queue';
-import Triage from './Triage';
-import Analytics from './Analytics';
-import AuditLog from './AuditLog';
-import WebhookLog from './WebhookLog';
-import TeamManagement from './TeamManagement';
-import UsersRoles from './UsersRoles';
-import Configuration from './Configuration';
-import ReviewerPanel from './ReviewerPanel';
-import Integrations from './Integrations';
-import SupportCentre from './SupportCentre';
-import SupportQueue from './SupportQueue';
-import Escalations from './Escalations';
+const Overview = lazy(() => import('./Overview'));
+const SystemOverview = lazy(() => import('./SystemOverview'));
+const Queue = lazy(() => import('./Queue'));
+const Triage = lazy(() => import('./Triage'));
+const Analytics = lazy(() => import('./Analytics'));
+const AuditLog = lazy(() => import('./AuditLog'));
+const WebhookLog = lazy(() => import('./WebhookLog'));
+const TeamManagement = lazy(() => import('./TeamManagement'));
+const UsersRoles = lazy(() => import('./UsersRoles'));
+const Configuration = lazy(() => import('./Configuration'));
+const ReviewerPanel = lazy(() => import('./ReviewerPanel'));
+const Integrations = lazy(() => import('./Integrations'));
+const SupportCentre = lazy(() => import('./SupportCentre'));
+const SupportQueue = lazy(() => import('./SupportQueue'));
+const Escalations = lazy(() => import('./Escalations'));
 // BankConfirmationStatus removed — verification is now inline on the Banking step.
-import RootPortalChooser from './RootPortalChooser';
-import InvitationLanding from './InvitationLanding';
-import SupplierSignIn from './SupplierSignIn';
-import InvitationExpired from './InvitationExpired';
-import StaffSignIn from './StaffSignIn';
-import TrackApplication from './TrackApplication';
-import ContractSigning from './ContractSigning';
-import SupplierSupport from './SupplierSupport';
-import FastlaneHome from './FastlaneHome';
-import RaiseVendorRequest from './RaiseVendorRequest';
-import MyRequests from './MyRequests';
-import InvitationDetail from './InvitationDetail';
-import SendInvitation from './SendInvitation';
-import RaiseSupportTicket from './RaiseSupportTicket';
+const RootPortalChooser = lazy(() => import('./RootPortalChooser'));
+const InvitationLanding = lazy(() => import('./InvitationLanding'));
+const SupplierSignIn = lazy(() => import('./SupplierSignIn'));
+const InvitationExpired = lazy(() => import('./InvitationExpired'));
+const StaffSignIn = lazy(() => import('./StaffSignIn'));
+const TrackApplication = lazy(() => import('./TrackApplication'));
+const ContractSigning = lazy(() => import('./ContractSigning'));
+const SupplierSupport = lazy(() => import('./SupplierSupport'));
+const FastlaneHome = lazy(() => import('./FastlaneHome'));
+const RaiseVendorRequest = lazy(() => import('./RaiseVendorRequest'));
+const MyRequests = lazy(() => import('./MyRequests'));
+const InvitationDetail = lazy(() => import('./InvitationDetail'));
+const SendInvitation = lazy(() => import('./SendInvitation'));
+const RaiseSupportTicket = lazy(() => import('./RaiseSupportTicket'));
 // DocumentResubmission merged into OnboardingDocuments (per-document rejected/re-upload state).
-import NameMatchReview from './NameMatchReview';
-import InvitationsManagement from './InvitationsManagement';
-import NewInviteConfirmation from './NewInviteConfirmation';
-import RecordDetailCompliance from './RecordDetailCompliance';
-import BackgroundWork from './BackgroundWork';
-import InvitationDeclined from './InvitationDeclined';
+const NameMatchReview = lazy(() => import('./NameMatchReview'));
+const InvitationsManagement = lazy(() => import('./InvitationsManagement'));
+const NewInviteConfirmation = lazy(() => import('./NewInviteConfirmation'));
+const RecordDetailCompliance = lazy(() => import('./RecordDetailCompliance'));
+const BackgroundWork = lazy(() => import('./BackgroundWork'));
+const InvitationDeclined = lazy(() => import('./InvitationDeclined'));
 
 /**
  * Single source of truth for screen templates.

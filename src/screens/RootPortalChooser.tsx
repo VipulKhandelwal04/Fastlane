@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Card } from '../components/Card';
 import { AuthShell } from '../components/shells/AuthShell';
+import { startDemo } from '../data/demo';
 
 const CHOOSER_POINTS = [
   { icon: 'verified_user', text: 'Separate, secure sign-ins for staff & suppliers' },
@@ -105,6 +106,21 @@ export default function RootPortalChooser() {
 
         {/* Footnote */}
         <p className="text-metadata text-text-faint border-t border-border-hairline pt-6">{FOOTNOTE}</p>
+
+        {/* Demo utility — clears every sample record, contract, escalation and
+            signed-in persona this walkthrough has accumulated, then reloads
+            here so a run can restart with a clean slate. */}
+        <div className="flex items-center justify-between gap-3 -mt-2">
+          <p className="text-metadata text-text-faint">Running a walkthrough? Reset sample data before you start.</p>
+          <button
+            type="button"
+            onClick={startDemo}
+            className="shrink-0 inline-flex items-center gap-1.5 text-metadata font-semibold text-primary hover:underline"
+          >
+            <Icon name="restart_alt" className="text-[16px]" />
+            Start demo
+          </button>
+        </div>
       </div>
     </AuthShell>
   );
