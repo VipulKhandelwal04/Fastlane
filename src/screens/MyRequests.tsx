@@ -1,6 +1,10 @@
+import { useMemo, useState, type InputHTMLAttributes } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
+import { Icon } from '../components/Icon';
+import { TextField } from '../components/TextField';
+import { SelectField } from '../components/SelectField';
 import { AppShell } from '../components/shells/AppShell';
 import { PRODUCT_REQUESTS, REQUEST_STAGES, vendorIdDays, type ProductRequest } from '../data/requests';
 
@@ -101,12 +105,68 @@ function SummaryStat({ label, value, tone }: { label: string; value: number; ton
   );
 }
 
+/** Native date input matching TextField/SelectField's shared chrome — no
+ *  DateField component exists yet elsewhere in the app, so this stays local. */
+function DateField({ label, id, ...rest }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const inputId = id ?? label.toLowerCase().replace(/\s+/g, '-');
+  return (
+    <div className="space-y-1">
+      <label htmlFor={inputId} className="block text-body-base text-on-surface">
+        {label}
+      </label>
+      <input
+        id={inputId}
+        type="date"
+        className="w-full text-body-base bg-surface-pure border border-border-hairline rounded-lg px-3.5 py-2.5 text-on-surface transition-colors focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container"
+        {...rest}
+      />
+    </div>
+  );
+}
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: 'All statuses' },
+  ...Array.from(new Set(PRODUCT_REQUESTS.map((r) => r.status)))
+    .sort()
+    .map((s) => ({ value: s, label: s })),
+];
+
 export default function MyRequests() {
   const navigate = useNavigate();
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
   const total = PRODUCT_REQUESTS.length;
   const approved = PRODUCT_REQUESTS.filter((r) => r.stageIndex === 4).length;
   const inProgress = PRODUCT_REQUESTS.filter((r) => r.stageIndex > 0 && r.stageIndex < 4).length;
   const awaiting = PRODUCT_REQUESTS.filter((r) => r.stageIndex === 0).length;
+
+  const filtersActive = search.trim() !== '' || status !== 'all' || dateFrom !== '' || dateTo !== '';
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return PRODUCT_REQUESTS.filter((r) => {
+      const matchesSearch =
+        q === '' ||
+        r.ref.toLowerCase().includes(q) ||
+        r.product.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.preferredVendor.toLowerCase().includes(q);
+      const matchesStatus = status === 'all' || r.status === status;
+      const matchesFrom = dateFrom === '' || r.raisedAt >= dateFrom;
+      const matchesTo = dateTo === '' || r.raisedAt <= dateTo;
+      return matchesSearch && matchesStatus && matchesFrom && matchesTo;
+    });
+  }, [search, status, dateFrom, dateTo]);
+
+  const clearFilters = () => {
+    setSearch('');
+    setStatus('all');
+    setDateFrom('');
+    setDateTo('');
+  };
 
   return (
     <AppShell activeNav="My Requests">
@@ -130,11 +190,61 @@ export default function MyRequests() {
           <SummaryStat label="Awaiting pickup" value={awaiting} tone="text-text-faint" />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter">
-          {PRODUCT_REQUESTS.map((r) => (
-            <RequestCard key={r.ref} request={r} />
-          ))}
-        </div>
+        <Card className="p-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:flex-wrap">
+            <div className="w-full lg:w-64">
+              <TextField
+                label="Search"
+                placeholder="Search by ref, product, or vendor"
+                trailing={<Icon name="search" className="text-[18px] text-text-faint" />}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div className="w-full lg:w-56">
+              <SelectField
+                label="Status"
+                options={STATUS_OPTIONS}
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              />
+            </div>
+            <div className="w-full lg:w-44">
+              <DateField label="Raised from" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+            </div>
+            <div className="w-full lg:w-44">
+              <DateField label="Raised to" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            </div>
+            {filtersActive && (
+              <Button variant="quiet" size="sm" onClick={clearFilters} className="lg:mb-0.5">
+                Clear filters
+              </Button>
+            )}
+          </div>
+          {filtersActive && (
+            <p className="text-metadata text-text-faint mt-4">
+              Showing {filtered.length} of {total} requests
+            </p>
+          )}
+        </Card>
+
+        {filtered.length === 0 ? (
+          <Card className="p-10 text-center">
+            <p className="text-headline-md text-text-near-black">No requests match your filters</p>
+            <p className="text-body-base text-on-surface-variant mt-1">
+              Try a different search term, status, or date range.
+            </p>
+            <Button variant="secondary" size="sm" onClick={clearFilters} className="mt-4">
+              Clear filters
+            </Button>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+            {filtered.map((r) => (
+              <RequestCard key={r.ref} request={r} />
+            ))}
+          </div>
+        )}
       </div>
     </AppShell>
   );
