@@ -59,24 +59,40 @@ type MainPanel = 'requests' | 'exceptions';
  *  VendorVault-derived rollup of their own swap it in here instead. */
 type ExtraCard = 'blockedByTrack' | 'awaitingSignature';
 
+/** A full-width row below the main panel — for content too specific to a
+ *  single role to fight over the shared second-card slot above. */
+type ExtraRow = 'expiringDocs';
+
 interface RoleOverview {
   dayItems: DayItem[];
   rationale: string;
   stats: Stat[];
   panel: MainPanel;
   extraCard?: ExtraCard;
+  extraRow?: ExtraRow;
 }
 
 // Live, record-derived figures — computed once from the shared RECORDS
 // dataset (src/data/records.ts) so Overview's stats can never drift from what
 // Reviewer Panel and the record detail screen are showing for the same data.
 const AWAITING_SIGNATURE = Object.values(RECORDS).filter((r) => r.agreement.status === 'Awaiting signature');
-const EXPIRING_SOON = Object.values(RECORDS).filter(
-  (r) => r.agreement.status === 'Signed' && (r.agreement.expiresInDays ?? Infinity) <= 60,
-);
-const NEAREST_EXPIRY = EXPIRING_SOON.length
-  ? Math.min(...EXPIRING_SOON.map((r) => r.agreement.expiresInDays as number))
-  : null;
+
+/** VendorVault's DocsExpiring bucketing (Expired / ≤14 days / ≤60 days),
+ *  applied to the one expiring artifact Fastlane's record model has: the
+ *  signed vendor agreement's renewal date. `null` = not expiring soon. */
+type ExpiryBucket = 'Expired' | '≤14 days' | '≤60 days';
+function expiryBucket(days: number): ExpiryBucket | null {
+  if (days < 0) return 'Expired';
+  if (days <= 14) return '≤14 days';
+  if (days <= 60) return '≤60 days';
+  return null;
+}
+
+const EXPIRING_SOON = Object.values(RECORDS)
+  .filter((r) => r.agreement.status === 'Signed' && r.agreement.expiresInDays !== undefined)
+  .filter((r) => expiryBucket(r.agreement.expiresInDays as number) !== null)
+  .sort((a, b) => (a.agreement.expiresInDays as number) - (b.agreement.expiresInDays as number));
+const NEAREST_EXPIRY = EXPIRING_SOON.length ? (EXPIRING_SOON[0].agreement.expiresInDays as number) : null;
 
 // --- Role-scoped content (would come from your API layer) -----------------
 
@@ -262,6 +278,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     ],
     panel: 'exceptions',
     extraCard: 'awaitingSignature',
+    extraRow: 'expiringDocs',
   },
   director: {
     dayItems: [
@@ -616,6 +633,79 @@ function AwaitingSignatureCard() {
   );
 }
 
+const EXPIRY_BUCKET_TONE: Record<ExpiryBucket, BadgeTone> = {
+  Expired: 'error',
+  '≤14 days': 'warning',
+  '≤60 days': 'info',
+};
+
+/**
+ * Ported from VendorVault's DocsExpiring screen: Expired / ≤14 days / ≤60
+ * days buckets, applied to the signed vendor agreement's renewal date —
+ * Fastlane's record model doesn't carry per-document expiry (GST
+ * certificate, SOC 2, etc.), only the one expiring artifact it already
+ * tracks. "Expiring Soon" was previously a hardcoded '0' with no data
+ * behind it; every row here is live off `agreement.expiresInDays`.
+ */
+function ExpiringDocsCard() {
+  const navigate = useNavigate();
+  const rows = EXPIRING_SOON.map((r) => ({
+    ref: r.ref,
+    name: r.name,
+    expiresOn: r.agreement.expiresOn,
+    days: r.agreement.expiresInDays as number,
+    bucket: expiryBucket(r.agreement.expiresInDays as number) as ExpiryBucket,
+  }));
+
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Expiring Soon</h3>
+        <p className="text-metadata text-text-faint mt-1">
+          Signed agreements up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
+          <p className="text-body-base text-text-near-black font-semibold">Nothing expiring within 60 days</p>
+          <p className="text-metadata text-text-faint mt-1">Signed agreements will appear here as their renewal date approaches.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['Supplier', 'Renewal Date', 'Days', 'Bucket'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {rows.map((row) => (
+                <tr
+                  key={row.ref}
+                  onClick={() => navigate(`/record-compliance/${row.ref}`)}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 group-hover:text-primary">{row.name}</td>
+                  <td className="px-5 py-3 text-text-faint">{row.expiresOn}</td>
+                  <td className="px-5 py-3 tabular-nums">{row.days < 0 ? `${-row.days}d overdue` : `${row.days}d`}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone={EXPIRY_BUCKET_TONE[row.bucket]}>{row.bucket}</Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function ExpiringInvitationsCard() {
   return (
     <Card as="section" className="flex flex-col">
@@ -680,6 +770,12 @@ export default function Overview() {
               ) : (
                 <ExpiringInvitationsCard />
               )}
+            </div>
+          )}
+
+          {content.extraRow === 'expiringDocs' && (
+            <div className="grid grid-cols-1 gap-gutter">
+              <ExpiringDocsCard />
             </div>
           )}
 
