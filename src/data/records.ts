@@ -14,7 +14,7 @@ import type { BadgeTone } from '../components/Badge';
 export type DocStatus = 'Verified' | 'In Review' | 'Missing';
 export type StageState = 'done' | 'current' | 'upcoming';
 export type TrackState = 'approved' | 'in_review' | 'pending' | 'stalled';
-export type TrackLabel = 'Compliance' | 'Finance' | 'Legal';
+export type TrackLabel = 'IT/Security' | 'Finance' | 'Legal';
 
 export interface DocumentRow {
   type: string;
@@ -132,7 +132,7 @@ export interface RecordData {
   aiSummary: string;
 }
 
-export const TRACK_ORDER: TrackLabel[] = ['Compliance', 'Finance', 'Legal'];
+export const TRACK_ORDER: TrackLabel[] = ['IT/Security', 'Finance', 'Legal'];
 
 /** Renders an SLA overdue amount (minutes) as "Xh Ym over" — shared by the
  *  record detail's BlockedBanner and the fleet-wide Escalations queue so both
@@ -151,7 +151,7 @@ export const allTracksApproved = (r: RecordData) => TRACK_ORDER.every((t) => r.t
 /** Named reviewers per track — used to populate the "Reassign" picker on a
  *  blocked record with plausible alternates to the current owner. */
 export const TEAM_MEMBERS: Record<TrackLabel, string[]> = {
-  Compliance: ['Sarah Jenkins', 'Priya Nair'],
+  'IT/Security': ['Sarah Jenkins', 'Priya Nair'],
   Finance: ['Michael Chen', 'Ananya Kapoor'],
   Legal: ['Rahul Menon', 'Vikram Oberoi'],
 };
@@ -171,9 +171,9 @@ export interface EscalationLevel {
  * also the hard ceiling: once at L2 there's nowhere further to escalate to.
  */
 export const ESCALATION_CHAIN: Record<TrackLabel, EscalationLevel[]> = {
-  Compliance: [
-    { level: 'L1', title: 'Compliance Director', name: 'Rohan Malik' },
-    { level: 'L2', title: 'Chief Compliance Officer', name: 'Ritu Sharma' },
+  'IT/Security': [
+    { level: 'L1', title: 'IT/Security Director', name: 'Rohan Malik' },
+    { level: 'L2', title: 'Chief Information Security Officer', name: 'Ritu Sharma' },
   ],
   Finance: [
     { level: 'L1', title: 'Finance Director', name: 'Karan Bhatt' },
@@ -212,16 +212,16 @@ const CONTOSO: RecordData = {
   raisedOn: 'Oct 24, 2024',
   onboarding: { label: 'In review', value: '14 days' },
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
-  tracks: { Compliance: 'stalled', Finance: 'approved', Legal: 'in_review' },
+  tracks: { 'IT/Security': 'stalled', Finance: 'approved', Legal: 'in_review' },
   blocker: {
-    team: 'Compliance',
+    team: 'IT/Security',
     owner: 'Sarah Jenkins',
-    reason: 'Compliance review has breached its SLA. No response after two reminders.',
+    reason: 'IT/Security review has breached its SLA. No response after two reminders.',
     slaRemainingMinutes: -37,
     slaTotalMinutes: 240,
-    systemAction: 'Escalated to Compliance Lead — Priya Nair',
+    systemAction: 'Escalated to IT/Security Lead — Priya Nair',
     systemActionAt: '12 minutes ago',
-    nextAction: 'Awaiting Compliance Lead response',
+    nextAction: 'Awaiting IT/Security Lead response',
   },
   identityMatch: '98%',
   bankFields: [
@@ -244,10 +244,10 @@ const CONTOSO: RecordData = {
   ],
   reviewNotes: [
     {
-      team: 'Compliance',
+      team: 'IT/Security',
       reviewer: 'Sarah Jenkins',
       decision: 'Blocked',
-      note: 'GSTIN, PAN and legal name verified. The incorporation document review has gone unanswered past its SLA — escalated to the Compliance Lead.',
+      note: 'GSTIN, PAN and legal name verified. The incorporation document review has gone unanswered past its SLA — escalated to the IT/Security Lead.',
       at: 'Today, 10:42 AM',
     },
     {
@@ -261,7 +261,7 @@ const CONTOSO: RecordData = {
       team: 'Legal',
       reviewer: 'Rahul Menon',
       decision: 'Pending',
-      note: 'Vendor agreement issued for e-signature. Awaiting the supplier’s signature — running in parallel with the compliance and finance tracks.',
+      note: 'Vendor agreement issued for e-signature. Awaiting the supplier’s signature — running in parallel with the IT/Security and finance tracks.',
       at: 'Today, 9:20 AM',
     },
   ],
@@ -273,10 +273,10 @@ const CONTOSO: RecordData = {
       body: 'Bank account cleared via NPCI name-match — no exceptions. Finance track approved.',
     },
     {
-      team: 'Compliance',
+      team: 'IT/Security',
       name: 'Priya Nair',
       at: 'Oct 24, 2:30 PM',
-      body: 'Incorporation document is with me for review. Queried the supplier for a clearer scan via Support (TIC-4471); holding compliance sign-off until it lands.',
+      body: 'Incorporation document is with me for review. Queried the supplier for a clearer scan via Support (TIC-4471); holding IT/Security sign-off until it lands.',
     },
   ],
   supportTickets: [
@@ -290,19 +290,19 @@ const CONTOSO: RecordData = {
     { label: 'Identity match report', kind: 'KYC report', source: 'Stripe Identity', date: 'Oct 24', icon: 'fingerprint' },
   ],
   history: [
-    { at: '12 minutes ago', actor: 'System', event: 'SLA breached — escalated to Compliance Lead Priya Nair' },
-    { at: 'Today, 10:42 AM', actor: 'Sarah Jenkins', event: 'Compliance reviewing incorporation document' },
+    { at: '12 minutes ago', actor: 'System', event: 'SLA breached — escalated to IT/Security Lead Priya Nair' },
+    { at: 'Today, 10:42 AM', actor: 'Sarah Jenkins', event: 'IT/Security reviewing incorporation document' },
     { at: 'Today, 9:20 AM', actor: 'Rahul Menon', event: 'Legal issued vendor agreement for e-signature' },
     { at: 'Oct 24, 4:10 PM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
     { at: 'Oct 24, 3:15 PM', actor: 'Supplier', event: 'Incorporation document uploaded' },
     { at: 'Oct 24, 10:12 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
     { at: 'Oct 24, 10:05 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
-    { at: 'Oct 24, 9:02 AM', actor: 'System', event: 'Entered Review — compliance, finance and legal tracks opened' },
+    { at: 'Oct 24, 9:02 AM', actor: 'System', event: 'Entered Review — IT/Security, finance and legal tracks opened' },
     { at: 'Oct 24, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
   ],
   timeline: [
-    { time: '12 minutes ago', text: 'SLA breached — escalated to Compliance Lead Priya Nair', current: true },
-    { time: 'Today, 10:42 AM', text: 'Compliance is reviewing the incorporation document' },
+    { time: '12 minutes ago', text: 'SLA breached — escalated to IT/Security Lead Priya Nair', current: true },
+    { time: 'Today, 10:42 AM', text: 'IT/Security is reviewing the incorporation document' },
     { time: 'Today, 9:20 AM', text: 'Legal issued the vendor agreement for e-signature' },
     { time: 'Oct 24, 4:10 PM', text: 'Finance approved the bank account' },
   ],
@@ -313,7 +313,7 @@ const CONTOSO: RecordData = {
     { label: 'Days in review', value: '14' },
   ],
   aiSummary:
-    'Contoso Heavy Industries is a large industrial-manufacturing supplier currently under review. Finance has approved the bank account. Compliance has breached its SLA on the incorporation document and was auto-escalated to the Compliance Lead; legal is awaiting the signed vendor agreement in parallel. Final approval is gated on all three.',
+    'Contoso Heavy Industries is a large industrial-manufacturing supplier currently under review. Finance has approved the bank account. IT/Security has breached its SLA on the incorporation document and was auto-escalated to the IT/Security Lead; legal is awaiting the signed vendor agreement in parallel. Final approval is gated on all three.',
 };
 
 const TECHNOVA: RecordData = {
@@ -331,7 +331,7 @@ const TECHNOVA: RecordData = {
   raisedOn: 'Oct 15, 2024',
   onboarding: { label: 'Onboarded in', value: '9 days' },
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
-  tracks: { Compliance: 'approved', Finance: 'approved', Legal: 'approved' },
+  tracks: { 'IT/Security': 'approved', Finance: 'approved', Legal: 'approved' },
   identityMatch: '99%',
   bankFields: [
     { label: 'Bank Name', value: 'ICICI Bank' },
@@ -353,7 +353,7 @@ const TECHNOVA: RecordData = {
   ],
   reviewNotes: [
     {
-      team: 'Compliance',
+      team: 'IT/Security',
       reviewer: 'Sarah Jenkins',
       decision: 'Approved',
       note: 'All statutory documents verified. GSTIN, PAN, legal name and incorporation all clear.',
@@ -382,7 +382,7 @@ const TECHNOVA: RecordData = {
       body: 'Signed vendor agreement reviewed and filed to the contract registry. Legal track approved.',
     },
     {
-      team: 'Compliance',
+      team: 'IT/Security',
       name: 'Deepa Iyer',
       at: 'Oct 24, 9:30 AM',
       body: 'All three tracks cleared. Approving the vendor — Vendor ID V-100482 issued to ERP.',
@@ -400,7 +400,7 @@ const TECHNOVA: RecordData = {
   history: [
     { at: 'Oct 24, 9:30 AM', actor: 'Deepa Iyer', event: 'Vendor approved — Vendor ID V-100482 issued' },
     { at: 'Oct 23, 5:45 PM', actor: 'Rahul Menon', event: 'Legal approved signed vendor agreement' },
-    { at: 'Oct 20, 3:10 PM', actor: 'Sarah Jenkins', event: 'Compliance approved statutory documents' },
+    { at: 'Oct 20, 3:10 PM', actor: 'Sarah Jenkins', event: 'IT/Security approved statutory documents' },
     { at: 'Oct 17, 11:30 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
     { at: 'Oct 16, 9:40 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
     { at: 'Oct 15, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
@@ -408,7 +408,7 @@ const TECHNOVA: RecordData = {
   timeline: [
     { time: 'Oct 24, 9:30 AM', text: 'Vendor approved — Vendor ID V-100482 issued', current: true },
     { time: 'Oct 23, 5:45 PM', text: 'Legal approved the signed agreement' },
-    { time: 'Oct 20, 3:10 PM', text: 'Compliance cleared statutory documents' },
+    { time: 'Oct 20, 3:10 PM', text: 'IT/Security cleared statutory documents' },
   ],
   overviewKpis: [
     { label: 'Current stage', value: 'Approved' },
@@ -417,7 +417,7 @@ const TECHNOVA: RecordData = {
     { label: 'Onboarded in', value: '9 days' },
   ],
   aiSummary:
-    'TechNova Solutions is an approved, active IT supplier. All three tracks — compliance, finance and legal — are signed off, and Vendor ID V-100482 has been issued for purchase orders. Onboarding completed in 9 days.',
+    'TechNova Solutions is an approved, active IT supplier. All three tracks — IT/Security, finance and legal — are signed off, and Vendor ID V-100482 has been issued for purchase orders. Onboarding completed in 9 days.',
 };
 
 const GLOBETREK: RecordData = {
@@ -435,7 +435,7 @@ const GLOBETREK: RecordData = {
   raisedOn: 'Nov 02, 2024',
   onboarding: { label: 'In review', value: '6 days' },
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
-  tracks: { Compliance: 'in_review', Finance: 'approved', Legal: 'pending' },
+  tracks: { 'IT/Security': 'in_review', Finance: 'approved', Legal: 'pending' },
   identityMatch: '95%',
   bankFields: [
     { label: 'Bank Name', value: 'Axis Bank' },
@@ -457,7 +457,7 @@ const GLOBETREK: RecordData = {
   ],
   reviewNotes: [
     {
-      team: 'Compliance',
+      team: 'IT/Security',
       reviewer: 'Sarah Jenkins',
       decision: 'Pending',
       note: 'Incorporation certificate is legible but the registered address differs from the GST record — querying the supplier before clearing.',
@@ -474,7 +474,7 @@ const GLOBETREK: RecordData = {
       team: 'Legal',
       reviewer: 'Unassigned',
       decision: 'Pending',
-      note: 'Vendor agreement not yet issued — held until Compliance resolves the address discrepancy.',
+      note: 'Vendor agreement not yet issued — held until IT/Security resolves the address discrepancy.',
       at: '—',
     },
   ],
@@ -486,10 +486,10 @@ const GLOBETREK: RecordData = {
       body: 'Bank account name-match passed. Finance track approved.',
     },
     {
-      team: 'Compliance',
+      team: 'IT/Security',
       name: 'Priya Nair',
       at: 'Nov 05, 11:20 AM',
-      body: 'Registered address on the incorporation certificate differs from the GST record. Raised a query to the supplier via Support (TIC-4490) and requested a re-upload; holding compliance sign-off until resolved. Legal track not opened yet.',
+      body: 'Registered address on the incorporation certificate differs from the GST record. Raised a query to the supplier via Support (TIC-4490) and requested a re-upload; holding IT/Security sign-off until resolved. Legal track not opened yet.',
     },
   ],
   supportTickets: [
@@ -501,15 +501,15 @@ const GLOBETREK: RecordData = {
     { label: 'Incorporation certificate.pdf', kind: 'Uploaded document', source: 'Supplier', date: 'Nov 03', icon: 'description' },
   ],
   history: [
-    { at: 'Nov 05, 11:15 AM', actor: 'Sarah Jenkins', event: 'Compliance queried address discrepancy' },
+    { at: 'Nov 05, 11:15 AM', actor: 'Sarah Jenkins', event: 'IT/Security queried address discrepancy' },
     { at: 'Nov 03, 10:20 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
     { at: 'Nov 03, 10:05 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
     { at: 'Nov 02, 2:20 PM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
-    { at: 'Nov 02, 9:10 AM', actor: 'System', event: 'Entered Review — compliance and finance tracks opened' },
+    { at: 'Nov 02, 9:10 AM', actor: 'System', event: 'Entered Review — IT/Security and finance tracks opened' },
     { at: 'Nov 02, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
   ],
   timeline: [
-    { time: 'Nov 05, 11:15 AM', text: 'Compliance queried an address discrepancy', current: true },
+    { time: 'Nov 05, 11:15 AM', text: 'IT/Security queried an address discrepancy', current: true },
     { time: 'Nov 03, 10:20 AM', text: 'Finance approved the bank account' },
     { time: 'Nov 02, 2:20 PM', text: 'GSTIN and PAN verified' },
   ],
@@ -520,7 +520,7 @@ const GLOBETREK: RecordData = {
     { label: 'Days in review', value: '6' },
   ],
   aiSummary:
-    'GlobeTrek Logistics is a freight & logistics supplier under review. Finance has approved the bank account. Compliance has queried an address mismatch on the incorporation certificate; the legal track has not opened yet. Final approval is gated on all three.',
+    'GlobeTrek Logistics is a freight & logistics supplier under review. Finance has approved the bank account. IT/Security has queried an address mismatch on the incorporation certificate; the legal track has not opened yet. Final approval is gated on all three.',
 };
 
 export const RECORDS: Record<string, RecordData> = {

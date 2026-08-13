@@ -108,7 +108,7 @@ const MESSAGES: TriageMessage[] = [
     id: 'MSG-1190',
     subject: 'PAN refresh for Contoso Heavy Industries',
     status: 'Unmatched',
-    category: 'Compliance',
+    category: 'IT/Security',
     receivedAt: 'Oct 23, 09:51 UTC',
     from: 'ap@contoso-heavy.com',
     messageId: '<9f2a=panrefresh@mail.contoso.com>',

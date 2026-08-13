@@ -77,7 +77,7 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     stageDates: ['Oct 24, 2024 · 09:00', 'Oct 24, 2024 · 11:20', 'Oct 24, 2024 · 15:40', 'Oct 25, 2024 · 09:10', null],
     status: 'In onboarding',
     statusTone: 'warning',
-    handledBy: 'Sarah Jenkins · Compliance',
+    handledBy: 'Sarah Jenkins · IT/Security',
     vendorId: null,
     recordRef: 'APP-2024-08924',
   },

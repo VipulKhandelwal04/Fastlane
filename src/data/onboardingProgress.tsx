@@ -51,7 +51,7 @@ export interface SignatoriesSlice {
 export interface ReuploadRequest {
   ref: string; // application ref this pertains to
   docId: string; // gst | pan | incorporation | msme
-  team: string; // Compliance | Finance | Legal
+  team: string; // IT/Security | Finance | Legal
   reason: string;
   at: string;
 }
@@ -83,10 +83,10 @@ export interface ContractRecord {
 export type EscalationAction = 'escalated' | 'reassigned';
 export interface EscalationLogEntry {
   ref: string; // application ref, e.g. "APP-2024-08924"
-  team: string; // Compliance | Finance | Legal
+  team: string; // IT/Security | Finance | Legal
   action: EscalationAction;
   actor: string; // who took the action
-  detail: string; // e.g. "Escalated to Compliance Director" / "Reassigned to Priya Nair"
+  detail: string; // e.g. "Escalated to IT/Security Director" / "Reassigned to Priya Nair"
   at: string;
 }
 
@@ -115,13 +115,13 @@ const EMPTY: ProgressState = {
 const STORAGE_KEY = 'nw-onboarding-progress';
 
 // Demo seed: Contoso's incorporation document is flagged for re-upload by
-// Compliance, so the "needs re-upload" supplier is visible out of the box (on
+// IT/Security, so the "needs re-upload" supplier is visible out of the box (on
 // their status page, Documents step, and the internal directory). Applied only
 // on the very first load; a reset clears it.
 const SEED_REUPLOAD: ReuploadRequest = {
   ref: 'APP-2024-08924',
   docId: 'incorporation',
-  team: 'Compliance',
+  team: 'IT/Security',
   reason: 'The registered address on the incorporation certificate does not match your GST record.',
   at: 'Nov 05, 2024 · 11:15',
 };

@@ -71,7 +71,7 @@ const USERS: User[] = [
     name: 'Sarah Jenkins',
     email: 's.jenkins@northwind.com',
     ssoOnly: true,
-    role: ROLE_DEFS.compliance.label,
+    role: ROLE_DEFS.it_security.label,
     openReviews: 12,
     cover: 'Nobody',
     lastSeen: '30m ago',

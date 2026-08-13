@@ -35,7 +35,7 @@ import { AppShell } from '../components/shells/AppShell';
  *
  * One screen renders any supplier's record; the record is looked up from RECORDS
  * by the `:ref` route param (defaulting to Contoso). A record sits in a single
- * Review stage worked as three PARALLEL tracks — Compliance (statutory), Finance
+ * Review stage worked as three PARALLEL tracks — IT/Security (statutory), Finance
  * (bank) and Legal (agreement); final approval needs all three, and once granted
  * a Vendor ID is issued for ERP/PO. The phase spine, tracks, approvals, actions
  * and onboarding duration all derive from the record's state, so an Approved
@@ -271,15 +271,15 @@ function recordView(role: AppRole, r: RecordData): RoleView {
         actions: [{ label: 'View support tickets', variant: 'secondary', icon: 'support_agent' }],
         canReview: false,
       };
-    case 'compliance': {
-      const clear = r.tracks.Compliance === 'approved';
+    case 'it_security': {
+      const clear = r.tracks['IT/Security'] === 'approved';
       return {
         attention: clear
-          ? { title: 'Your track is clear', tone: 'green', body: 'You have signed off the compliance track. Nothing is pending from you.' }
-          : { title: 'Needs your attention', tone: 'amber', body: 'The compliance track is open — review the pending statutory documents before clearing.' },
+          ? { title: 'Your track is clear', tone: 'green', body: 'You have signed off the IT/Security track. Nothing is pending from you.' }
+          : { title: 'Needs your attention', tone: 'amber', body: 'The IT/Security track is open — review the pending statutory and access-risk documents before clearing.' },
         actions: clear ? [] : [
           { label: 'Request changes', variant: 'secondary' },
-          { label: 'Approve compliance', variant: 'primary', icon: 'check' },
+          { label: 'Approve IT/Security review', variant: 'primary', icon: 'check' },
         ],
         canReview: !clear,
       };
@@ -304,7 +304,7 @@ function recordView(role: AppRole, r: RecordData): RoleView {
               title: 'Needs your attention',
               tone: 'amber',
               body: notStarted
-                ? 'The legal track has not opened yet — it starts once compliance clears.'
+                ? 'The legal track has not opened yet — it starts once IT/Security clears.'
                 : 'The vendor agreement is out for e-signature. Awaiting the supplier’s signature.',
             },
         actions: clear ? [] : [
@@ -383,7 +383,7 @@ const TRACK_META: Record<TrackState, { icon: string; iconClass: string; label: s
  * three parallel tracks, each showing a live SLA clock the moment it stalls.
  * Ported from VendorVault's workflow tracker pattern, adapted to Fastlane's
  * three-parallel-track review model (VendorVault's per-department "skipped"
- * lanes don't apply here — Compliance, Finance and Legal always run).
+ * lanes don't apply here — IT/Security, Finance and Legal always run).
  */
 function WorkflowTimeline() {
   const record = useRecordData();
@@ -1047,14 +1047,14 @@ function VerificationPanel() {
   );
 }
 
-/** Any review team (Compliance / Finance / Legal) can ask the supplier to re-upload
+/** Any review team (IT/Security / Finance / Legal) can ask the supplier to re-upload
  *  a document. The request is written to the shared store and surfaces on the
  *  supplier's Documents step. */
 function ReuploadRequestCard() {
   const { role } = useRole();
   const record = useRecordData();
   const { requestReupload, resolveReupload, reuploadRequests } = useOnboarding();
-  const team = ROLE_DEFS[role].track ?? 'Compliance';
+  const team = ROLE_DEFS[role].track ?? 'IT/Security';
   const [docId, setDocId] = useState(DOC_TYPES[0].id);
   const [reason, setReason] = useState('');
 
@@ -1253,7 +1253,7 @@ function ReviewsPanel() {
             <p className="text-body-base text-on-surface-variant">
               {record.approved
                 ? `This vendor is approved and active. Vendor ID ${record.vendorId} has been issued for purchase orders.`
-                : `As ${roleLabel}, you don’t review an individual track — you approve the vendor once Compliance, Finance and Legal are all green. Use Approve Vendor in the header; it unlocks when every track is cleared.`}
+                : `As ${roleLabel}, you don’t review an individual track — you approve the vendor once IT/Security, Finance and Legal are all green. Use Approve Vendor in the header; it unlocks when every track is cleared.`}
             </p>
           </div>
         </Card>
@@ -1263,7 +1263,7 @@ function ReviewsPanel() {
 }
 
 const TEAM_TONE: Record<TrackLabel, BadgeTone> = {
-  Compliance: 'info',
+  'IT/Security': 'info',
   Finance: 'success',
   Legal: 'warning',
 };

@@ -81,7 +81,7 @@ const FUNNEL_STEPS: FunnelStep[] = [
 const CYCLE_ROWS: CycleRow[] = [
   { stage: 'Initial Review', n: '1,102', median: '2 days', p90: '5 days' },
   { stage: 'Legal Review', n: '850', median: '14 days', p90: '32 days', bottleneck: true },
-  { stage: 'Compliance Check', n: '845', median: '4 days', p90: '9 days' },
+  { stage: 'IT/Security Check', n: '845', median: '4 days', p90: '9 days' },
   { stage: 'Final Approval', n: '790', median: '1 day', p90: '3 days' },
 ];
 
