@@ -8,7 +8,7 @@ import { TextAreaField } from '../components/TextAreaField';
 import { Icon } from '../components/Icon';
 import { AppShell } from '../components/shells/AppShell';
 import { useRole, ROLE_DEFS, type AppRole } from '../data/roles';
-import { queueForRole, securityDoc, securityDocSummary, type RecordData, type TrackLabel } from '../data/records';
+import { queueForRole, securityDoc, securityDocSummary, TRACK_ORDER, type RecordData, type TrackLabel } from '../data/records';
 
 /**
  * Reviewer Panel — a reviewer's decision workspace.
@@ -84,14 +84,26 @@ function CardFields({ role, record }: { role: AppRole; record: RecordData }) {
     );
   }
 
-  // Director's full-oversight fallback — no single track, so show the
-  // statutory-identity fields every track can recognize at a glance.
+  // Full-oversight fallback (Director, Admin) — no single track to scope to,
+  // so alongside the statutory-identity fields every track can recognize,
+  // show where each of the three tracks actually stands. Previously this
+  // fell back to the same GSTIN/PAN-only card regardless of role, giving the
+  // one reviewer who oversees all three tracks no more than any single-track
+  // reviewer gets for their own.
   return (
     <div className="grid grid-cols-2 gap-4 pb-4 mb-4 border-b border-border-hairline">
       <Field label="Vendor" value={record.name} />
       <Field label="Category" value={record.category} />
       <Field label="GSTIN" value={record.gstin} mono />
       <Field label="PAN" value={record.pan} mono />
+      <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 pt-1">
+        {TRACK_ORDER.map((t) => (
+          <div key={t} className="flex items-center gap-1.5">
+            <span className="text-metadata text-text-faint">{t}</span>
+            <Badge tone={SLA_TONE[record.tracks[t]]}>{SLA_LABEL[record.tracks[t]]}</Badge>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

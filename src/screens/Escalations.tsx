@@ -6,6 +6,7 @@ import { AiCard } from '../components/AiCard';
 import { AppShell } from '../components/shells/AppShell';
 import { RECORDS, formatOverdue } from '../data/records';
 import { useOnboarding } from '../data/onboardingProgress';
+import { useRole, ROLE_DEFS } from '../data/roles';
 
 /**
  * Escalations — escalated-case queue for the Assessments area.
@@ -15,9 +16,13 @@ import { useOnboarding } from '../data/onboardingProgress';
  * The vendor-onboarding rows are derived live from data/records.ts (the same
  * source the record detail screen reads) so a blocked supplier reads
  * identically in both places, and a manual Reassign/Escalate now action taken
- * on the record screen shows up here immediately. The background-job and
- * generic-assessment rows below them are illustrative of the queue's broader
- * scope (it covers more than vendor onboarding) and aren't tied to a record.
+ * on the record screen shows up here immediately — the same `r.blocker`
+ * WorkflowHealthCard's "Blocked" tile on Overview counts, so the two numbers
+ * can't disagree. The background-job alert and override log below the table
+ * are platform-level, not tied to any one record — scoped to the two
+ * full-oversight roles (Director, Admin) rather than shown to every track
+ * reviewer, the same reasoning that keeps System Overview out of a
+ * single-track reviewer's nav.
  */
 
 // --- Types & data (would come from your API layer) ------------------------
@@ -55,12 +60,6 @@ const OVERDUE_COLOR: Record<BadgeTone, string> = {
 
 const FOOTER_LINKS = ['Privacy Policy', 'Terms of Service', 'Compliance', 'Help Center'];
 
-const AI_SUMMARY =
-  'Focus on the 3 stalled supplier onboardings for ACME Corp; they are blocking ' +
-  'activation in the western India region. Following that, address the exhausted retries on 2 ' +
-  'automated document-verification jobs. The remaining 7 items are minor SLA breaches ' +
-  'that can wait until standard review.';
-
 const AI_RATIONALE =
   'Rationale: Grouped by operational impact and downstream dependencies. Sourced from active escalation records.';
 
@@ -69,35 +68,19 @@ const FAILED_JOBS: FailedJob[] = [
   { name: 'Supplier Email Batch', detail: 'SMTP server unreachable' },
 ];
 
-// Illustrative of the queue's broader scope — background jobs and generic
-// assessment SLAs aren't vendor-onboarding records, so they aren't derived
-// from data/records.ts the way the vendor rows below are.
-const STATIC_ESCALATIONS: EscalationRow[] = [
-  {
-    id: 'ASM-442',
-    status: 'SLA breach',
-    statusIcon: 'warning',
-    tone: 'warning',
-    detail: 'Initial supplier onboarding review exceeded 5 days',
-    overdue: '12h',
-  },
-  {
-    id: 'JOB-881A',
-    status: 'Retries exhausted',
-    statusIcon: 'sync_problem',
-    tone: 'neutral',
-    detail: 'Document verification webhook failed 5x',
-    overdue: '2h',
-  },
-  {
-    id: 'SUP-119',
-    status: 'Stalled',
-    statusIcon: 'hourglass_empty',
-    tone: 'info',
-    detail: 'Awaiting manual compliance sign-off from Legal',
-    overdue: '72h',
-  },
-];
+/** Was 3 static placeholder rows with fake IDs (ASM-442, JOB-881A, SUP-119)
+ *  unconnected to any real record — Escalations now shows only actual
+ *  blocked records, computed straight from `RECORDS` rather than derived
+ *  from `rows` so it can name a supplier without re-parsing another row's
+ *  formatted detail string. */
+function aiSummary(): string {
+  const blocked = Object.values(RECORDS).filter((r) => r.blocker);
+  if (blocked.length === 0) {
+    return `Nothing is currently blocked. ${FAILED_JOBS.length} background job(s) have exhausted retries and need separate attention.`;
+  }
+  const names = blocked.map((r) => r.name).join(', ');
+  return `Focus on ${blocked.length} blocked supplier onboarding${blocked.length === 1 ? '' : 's'} first: ${names}. Separately, ${FAILED_JOBS.length} background job(s) have exhausted retries.`;
+}
 
 /** Any record whose review is currently blocked (auto-escalated on SLA
  *  breach), plus a note on the most recent manual action taken against it. */
@@ -149,7 +132,7 @@ function AiTriageCard() {
         </button>
       }
     >
-      <p className="text-body-base text-on-surface-variant mb-3 leading-relaxed">{AI_SUMMARY}</p>
+      <p className="text-body-base text-on-surface-variant mb-3 leading-relaxed">{aiSummary()}</p>
       <p className="text-metadata text-text-faint italic">{AI_RATIONALE}</p>
     </AiCard>
   );
@@ -269,7 +252,9 @@ function OverrideLog() {
 
 export default function Escalations() {
   const { escalations } = useOnboarding();
-  const rows = [...vendorEscalationRows(escalations), ...STATIC_ESCALATIONS];
+  const { role } = useRole();
+  const isOversight = ROLE_DEFS[role].track === null;
+  const rows = vendorEscalationRows(escalations);
 
   return (
     <AppShell activeNav="Assessments">
@@ -282,9 +267,9 @@ export default function Escalations() {
         </header>
 
         <AiTriageCard />
-        <BackgroundFailureAlert />
+        {isOversight && <BackgroundFailureAlert />}
         <AttentionTable rows={rows} />
-        <OverrideLog />
+        {isOversight && <OverrideLog />}
       </div>
 
       <footer className="w-full py-8 mt-auto border-t border-border-hairline bg-surface-sunken flex flex-col md:flex-row justify-between items-center gap-4 px-margin-mobile md:px-margin-desktop">
