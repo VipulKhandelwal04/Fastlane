@@ -25,7 +25,13 @@ export function TopNav({ activeLabel = 'Profile' }: { activeLabel?: string }) {
   const resumeStep =
     ONBOARDING_STEPS.find((s) => !isComplete(s.path))?.path ?? ONBOARDING_STEPS[ONBOARDING_STEPS.length - 1].path;
   // Submitted → status page; still onboarding (or new applicant) → resume the form.
-  const profileTarget = supplier && hasSubmitted(supplier.state) ? '/track-application' : resumeStep;
+  // A signed-in supplier's own state covers returning accounts; `isComplete` on the
+  // review step covers a brand-new invite, which never gets a supplier session at
+  // all (signIn is only called from the demo sign-in picker) — without it, a new
+  // applicant who just submitted would fall through to `resumeStep`, whose fallback
+  // lands back on the Review & Submit step instead of their status page.
+  const profileTarget =
+    (supplier && hasSubmitted(supplier.state)) || isComplete('/onboarding/review') ? '/track-application' : resumeStep;
 
   return (
     <nav className="bg-surface-pure sticky top-0 border-b border-border-hairline shadow-sm z-30">
