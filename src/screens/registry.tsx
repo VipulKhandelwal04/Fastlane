@@ -22,7 +22,6 @@ const OnboardingConfirmation = lazy(() => import('./OnboardingConfirmation'));
 const Overview = lazy(() => import('./Overview'));
 const SystemOverview = lazy(() => import('./SystemOverview'));
 const Queue = lazy(() => import('./Queue'));
-const Triage = lazy(() => import('./Triage'));
 const Analytics = lazy(() => import('./Analytics'));
 const AuditLog = lazy(() => import('./AuditLog'));
 const WebhookLog = lazy(() => import('./WebhookLog'));
@@ -79,7 +78,6 @@ export const SCREENS: ScreenEntry[] = [
   { path: '/system-overview', title: 'System Overview', archetype: 'Ops dashboard', icon: 'monitoring', group: 'Internal app', element: <SystemOverview />, hideFromGallery: true },
   { path: '/suppliers', title: 'Suppliers Directory', archetype: 'Data directory', icon: 'factory', group: 'Internal app', element: <SuppliersDirectory />, hideFromGallery: true },
   { path: '/queue', title: 'Queue', archetype: 'Work queue', icon: 'checklist', group: 'Internal app', element: <Queue />, hideFromGallery: true },
-  { path: '/triage', title: 'Triage', archetype: 'Review workspace', icon: 'inbox', group: 'Internal app', element: <Triage />, hideFromGallery: true },
   { path: '/escalations', title: 'Escalations', archetype: 'Priority cases', icon: 'priority_high', group: 'Internal app', element: <Escalations />, hideFromGallery: true },
   { path: '/support-queue', title: 'Support Queue', archetype: 'Ticket queue', icon: 'support_agent', group: 'Internal app', element: <SupportQueue />, hideFromGallery: true },
   { path: '/support-centre', title: 'Support Centre', archetype: 'Help hub', icon: 'help_center', group: 'Internal app', element: <SupportCentre />, hideFromGallery: true },

@@ -35,7 +35,6 @@ export const SIDE_NAV_ITEMS: SideNavItem[] = [
     label: 'Assessments',
     children: [
       { icon: 'checklist', label: 'Queue', to: '/queue' },
-      { icon: 'inbox', label: 'Triage', to: '/triage' },
       { icon: 'priority_high', label: 'Escalations', to: '/escalations' },
       { icon: 'reviews', label: 'Reviewer Panel', to: '/reviewer-panel' },
       { icon: 'difference', label: 'Name-match Review', to: '/name-match-review' },
