@@ -8,7 +8,7 @@ import { TextAreaField } from '../components/TextAreaField';
 import { Icon } from '../components/Icon';
 import { AppShell } from '../components/shells/AppShell';
 import { useRole, ROLE_DEFS, type AppRole } from '../data/roles';
-import { RECORDS, type RecordData, type TrackLabel } from '../data/records';
+import { RECORDS, securityDoc, securityDocSummary, type RecordData, type TrackLabel } from '../data/records';
 
 /**
  * Reviewer Panel — a reviewer's decision workspace.
@@ -90,7 +90,20 @@ function CardFields({ role, record }: { role: AppRole; record: RecordData }) {
     );
   }
 
-  // IT/Security, and Director's full-oversight fallback.
+  if (track === 'IT/Security') {
+    return (
+      <div className="grid grid-cols-2 gap-4 pb-4 mb-4 border-b border-border-hairline">
+        <Field label="Vendor" value={record.name} />
+        <Field label="GSTIN" value={record.gstin} mono />
+        <Field label="ISO/IEC 27001" value={securityDocSummary(securityDoc(record, 'iso27001'))} />
+        <Field label="DPDP Act DPA" value={securityDocSummary(securityDoc(record, 'dpdp_dpa'))} />
+        <Field label="Security Questionnaire" value={securityDocSummary(securityDoc(record, 'security_questionnaire'))} />
+      </div>
+    );
+  }
+
+  // Director's full-oversight fallback — no single track, so show the
+  // statutory-identity fields every track can recognize at a glance.
   return (
     <div className="grid grid-cols-2 gap-4 pb-4 mb-4 border-b border-border-hairline">
       <Field label="Vendor" value={record.name} />

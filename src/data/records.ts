@@ -96,6 +96,32 @@ export interface AgreementInfo {
   expiresInDays?: number; // only once 'Signed' — drives the "Expiring Soon" bucket
 }
 
+export type SecurityCheckStatus = 'Passed' | 'Failed' | 'Pending';
+
+/** One document in IT/Security's security & data-access set — ISO/IEC 27001,
+ *  the DPDP Act data processing agreement, and the security questionnaire
+ *  (see src/data/documents.ts for why these and not SOC 2/a GDPR-style DPA).
+ *  Carries its own expiry so it can feed the same Expired/≤14d/≤60d bucket
+ *  tracker the signed vendor agreement already does (see Overview.tsx). */
+export interface SecurityDocument {
+  docId: string; // matches a DOC_TYPES id in data/documents.ts
+  check: string;
+  status: SecurityCheckStatus;
+  expiresOn?: string; // only once 'Passed' with a validity window
+  expiresInDays?: number; // only once 'Passed' with a validity window
+}
+
+export type SecurityReviewStatus = 'Not started' | 'In review' | 'Cleared';
+
+/** IT/Security's security & data-access review — separate from the
+ *  statutory-registration documents below (GST/PAN/incorporation), since a
+ *  supplier can be statutorily clear while its security paperwork is still
+ *  outstanding, or vice versa. */
+export interface SecurityReview {
+  status: SecurityReviewStatus;
+  documents: SecurityDocument[];
+}
+
 /** A review track stalled past its SLA and was escalated — surfaced as a
  *  blocking banner on the record until the escalation is resolved. */
 export interface Blocker {
@@ -129,6 +155,7 @@ export interface RecordData {
   tracks: Record<TrackLabel, TrackState>;
   blocker?: Blocker;
   agreement: AgreementInfo;
+  securityReview: SecurityReview;
   identityMatch: string;
   bankFields: BankField[];
   documents: DocumentRow[];
@@ -157,6 +184,21 @@ export function formatOverdue(minutes: number): string {
 }
 
 export const allTracksApproved = (r: RecordData) => TRACK_ORDER.every((t) => r.tracks[t] === 'approved');
+
+/** One security document from a record's set, by DOC_TYPES id. */
+export function securityDoc(r: RecordData, docId: string): SecurityDocument | undefined {
+  return r.securityReview.documents.find((d) => d.docId === docId);
+}
+
+/** Compact status string for a security document — used on Reviewer Panel's
+ *  IT/Security card, where there's room for a label but not a full table. */
+export function securityDocSummary(doc: SecurityDocument | undefined): string {
+  if (!doc || doc.status === 'Pending') return 'Pending';
+  if (doc.expiresInDays === undefined) return doc.status;
+  return doc.expiresInDays < 0
+    ? `${doc.status} · expired ${-doc.expiresInDays}d ago`
+    : `${doc.status} · expires in ${doc.expiresInDays}d`;
+}
 
 /** Named reviewers per track — used to populate the "Reassign" picker on a
  *  blocked record with plausible alternates to the current owner. */
@@ -240,6 +282,14 @@ const CONTOSO: RecordData = {
     sentOn: 'Today, 9:20 AM',
     daysOutstanding: 1,
   },
+  securityReview: {
+    status: 'In review',
+    documents: [
+      { docId: 'iso27001', check: 'Certificate active, issued by accredited body', status: 'Failed', expiresOn: 'Aug 07, 2026', expiresInDays: -6 },
+      { docId: 'dpdp_dpa', check: 'Signed by authorized signatory', status: 'Pending' },
+      { docId: 'security_questionnaire', check: 'CERT-In breach-reporting acknowledgement on file', status: 'Passed' },
+    ],
+  },
   identityMatch: '98%',
   bankFields: [
     { label: 'Bank Name', value: 'HDFC Bank' },
@@ -251,6 +301,9 @@ const CONTOSO: RecordData = {
     { type: 'GST Certificate', icon: 'description', uploaded: 'Jul 15, 2026', status: 'Verified' },
     { type: 'PAN Card', icon: 'badge', uploaded: 'Jul 15, 2026', status: 'Verified' },
     { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Jul 15, 2026', status: 'In Review' },
+    { type: 'ISO/IEC 27001 Certificate', icon: 'verified_user', uploaded: 'Jul 15, 2026', status: 'In Review' },
+    { type: 'DPDP Act DPA', icon: 'privacy_tip', uploaded: 'Not yet uploaded', status: 'Missing' },
+    { type: 'Security Questionnaire', icon: 'checklist', uploaded: 'Jul 16, 2026', status: 'Verified' },
   ],
   verificationChecks: [
     { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Jul 15, 10:05' },
@@ -258,13 +311,16 @@ const CONTOSO: RecordData = {
     { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Jul 15, 10:12' },
     { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Jul 15, 10:06' },
     { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
+    { label: 'ISO/IEC 27001 certificate', method: 'Certificate registry check', status: 'Failed', checkedAt: 'Aug 13, 09:00' },
+    { label: 'DPDP Act data processing agreement', method: 'Signatory verification', status: 'Pending', checkedAt: '—' },
+    { label: 'Security questionnaire', method: 'CERT-In breach-reporting acknowledgement', status: 'Verified', checkedAt: 'Jul 16, 11:30' },
   ],
   reviewNotes: [
     {
       team: 'IT/Security',
       reviewer: 'Sarah Jenkins',
       decision: 'Blocked',
-      note: 'GSTIN, PAN and legal name verified. The incorporation document review has gone unanswered past its SLA — escalated to the IT/Security Lead.',
+      note: 'GSTIN, PAN and legal name verified. The incorporation document review has gone unanswered past its SLA — escalated to the IT/Security Lead. Separately, their ISO/IEC 27001 certificate expired Aug 7 and needs renewal before sign-off.',
       at: 'Today, 10:42 AM',
     },
     {
@@ -354,6 +410,14 @@ const TECHNOVA: RecordData = {
     expiresOn: 'Sep 15, 2026', // annual renewal — recomputed relative to today, not shifted from the original 46-day gap
     expiresInDays: 33,
   },
+  securityReview: {
+    status: 'Cleared',
+    documents: [
+      { docId: 'iso27001', check: 'Certificate active, issued by accredited body', status: 'Passed', expiresOn: 'Jun 18, 2027', expiresInDays: 309 },
+      { docId: 'dpdp_dpa', check: 'Signed by authorized signatory', status: 'Passed' },
+      { docId: 'security_questionnaire', check: 'CERT-In breach-reporting acknowledgement on file', status: 'Passed' },
+    ],
+  },
   identityMatch: '99%',
   bankFields: [
     { label: 'Bank Name', value: 'ICICI Bank' },
@@ -365,6 +429,9 @@ const TECHNOVA: RecordData = {
     { type: 'GST Certificate', icon: 'description', uploaded: 'Sep 07, 2025', status: 'Verified' },
     { type: 'PAN Card', icon: 'badge', uploaded: 'Sep 07, 2025', status: 'Verified' },
     { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Sep 08, 2025', status: 'Verified' },
+    { type: 'ISO/IEC 27001 Certificate', icon: 'verified_user', uploaded: 'Sep 10, 2025', status: 'Verified' },
+    { type: 'DPDP Act DPA', icon: 'privacy_tip', uploaded: 'Sep 11, 2025', status: 'Verified' },
+    { type: 'Security Questionnaire', icon: 'checklist', uploaded: 'Sep 08, 2025', status: 'Verified' },
   ],
   verificationChecks: [
     { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Sep 08, 09:40' },
@@ -372,6 +439,9 @@ const TECHNOVA: RecordData = {
     { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Sep 09, 11:20' },
     { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Sep 08, 09:41' },
     { label: 'Incorporation document', method: 'Manual document review', status: 'Verified', checkedAt: 'Sep 12, 15:05' },
+    { label: 'ISO/IEC 27001 certificate', method: 'Certificate registry check', status: 'Verified', checkedAt: 'Sep 10, 10:00' },
+    { label: 'DPDP Act data processing agreement', method: 'Signatory verification', status: 'Verified', checkedAt: 'Sep 11, 14:30' },
+    { label: 'Security questionnaire', method: 'CERT-In breach-reporting acknowledgement', status: 'Verified', checkedAt: 'Sep 08, 16:00' },
   ],
   reviewNotes: [
     {
@@ -461,6 +531,14 @@ const GLOBETREK: RecordData = {
     version: '—',
     signatory: '—',
   },
+  securityReview: {
+    status: 'In review',
+    documents: [
+      { docId: 'iso27001', check: 'Certificate active, issued by accredited body', status: 'Pending' },
+      { docId: 'dpdp_dpa', check: 'Signed by authorized signatory', status: 'Passed' },
+      { docId: 'security_questionnaire', check: 'CERT-In breach-reporting acknowledgement on file', status: 'Pending' },
+    ],
+  },
   identityMatch: '95%',
   bankFields: [
     { label: 'Bank Name', value: 'Axis Bank' },
@@ -472,6 +550,9 @@ const GLOBETREK: RecordData = {
     { type: 'GST Certificate', icon: 'description', uploaded: 'Jul 27, 2026', status: 'Verified' },
     { type: 'PAN Card', icon: 'badge', uploaded: 'Jul 27, 2026', status: 'Verified' },
     { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Jul 28, 2026', status: 'In Review' },
+    { type: 'ISO/IEC 27001 Certificate', icon: 'verified_user', uploaded: 'Not yet uploaded', status: 'Missing' },
+    { type: 'DPDP Act DPA', icon: 'privacy_tip', uploaded: 'Jul 29, 2026', status: 'Verified' },
+    { type: 'Security Questionnaire', icon: 'checklist', uploaded: 'Not yet uploaded', status: 'Missing' },
   ],
   verificationChecks: [
     { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Jul 27, 14:20' },
@@ -479,6 +560,9 @@ const GLOBETREK: RecordData = {
     { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Jul 28, 10:05' },
     { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Jul 27, 14:22' },
     { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
+    { label: 'ISO/IEC 27001 certificate', method: 'Certificate registry check', status: 'Pending', checkedAt: '—' },
+    { label: 'DPDP Act data processing agreement', method: 'Signatory verification', status: 'Verified', checkedAt: 'Jul 29, 09:15' },
+    { label: 'Security questionnaire', method: 'CERT-In breach-reporting acknowledgement', status: 'Pending', checkedAt: '—' },
   ],
   reviewNotes: [
     {
@@ -567,6 +651,14 @@ const ASTER: RecordData = {
     version: '—',
     signatory: '—',
   },
+  securityReview: {
+    status: 'In review',
+    documents: [
+      { docId: 'iso27001', check: 'Certificate active, issued by accredited body', status: 'Passed', expiresOn: 'Sep 20, 2026', expiresInDays: 38 },
+      { docId: 'dpdp_dpa', check: 'Signed by authorized signatory', status: 'Passed' },
+      { docId: 'security_questionnaire', check: 'CERT-In breach-reporting acknowledgement on file', status: 'Pending' },
+    ],
+  },
   identityMatch: '97%',
   bankFields: [
     { label: 'Bank Name', value: 'Kotak Mahindra Bank' },
@@ -578,6 +670,9 @@ const ASTER: RecordData = {
     { type: 'GST Certificate', icon: 'description', uploaded: 'Aug 02, 2026', status: 'Verified' },
     { type: 'PAN Card', icon: 'badge', uploaded: 'Aug 02, 2026', status: 'Verified' },
     { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Aug 02, 2026', status: 'In Review' },
+    { type: 'ISO/IEC 27001 Certificate', icon: 'verified_user', uploaded: 'Aug 02, 2026', status: 'Verified' },
+    { type: 'DPDP Act DPA', icon: 'privacy_tip', uploaded: 'Aug 03, 2026', status: 'Verified' },
+    { type: 'Security Questionnaire', icon: 'checklist', uploaded: 'Not yet uploaded', status: 'Missing' },
   ],
   verificationChecks: [
     { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Aug 02, 10:15' },
@@ -585,6 +680,9 @@ const ASTER: RecordData = {
     { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Aug 02, 11:02' },
     { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Aug 02, 10:16' },
     { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
+    { label: 'ISO/IEC 27001 certificate', method: 'Certificate registry check', status: 'Verified', checkedAt: 'Aug 02, 12:00' },
+    { label: 'DPDP Act data processing agreement', method: 'Signatory verification', status: 'Verified', checkedAt: 'Aug 03, 10:40' },
+    { label: 'Security questionnaire', method: 'CERT-In breach-reporting acknowledgement', status: 'Pending', checkedAt: '—' },
   ],
   reviewNotes: [
     {
@@ -665,6 +763,14 @@ const MERIDIAN: RecordData = {
     version: '—',
     signatory: '—',
   },
+  securityReview: {
+    status: 'Not started',
+    documents: [
+      { docId: 'iso27001', check: 'Certificate active, issued by accredited body', status: 'Pending' },
+      { docId: 'dpdp_dpa', check: 'Signed by authorized signatory', status: 'Pending' },
+      { docId: 'security_questionnaire', check: 'CERT-In breach-reporting acknowledgement on file', status: 'Pending' },
+    ],
+  },
   identityMatch: '—',
   bankFields: [
     { label: 'Bank Name', value: 'Not added yet' },
@@ -674,6 +780,9 @@ const MERIDIAN: RecordData = {
     { type: 'GST Certificate', icon: 'description', uploaded: 'Not yet uploaded', status: 'In Review' },
     { type: 'PAN Card', icon: 'badge', uploaded: 'Not yet uploaded', status: 'In Review' },
     { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Not yet uploaded', status: 'In Review' },
+    { type: 'ISO/IEC 27001 Certificate', icon: 'verified_user', uploaded: 'Not yet uploaded', status: 'Missing' },
+    { type: 'DPDP Act DPA', icon: 'privacy_tip', uploaded: 'Not yet uploaded', status: 'Missing' },
+    { type: 'Security Questionnaire', icon: 'checklist', uploaded: 'Not yet uploaded', status: 'Missing' },
   ],
   verificationChecks: [
     { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Pending', checkedAt: '—' },
