@@ -3,11 +3,15 @@ import { Icon } from '../components/Icon';
 import { Card } from '../components/Card';
 import { AiCard } from '../components/AiCard';
 import { AppShell } from '../components/shells/AppShell';
+import { useRole } from '../data/roles';
+import { RECORDS } from '../data/records';
 
 /**
  * Analytics — management information & operations dashboard.
  * (app-shell + AI insights + KPI stat tiles + invitation funnel + cycle-time table).
- * Uses the shared component library.
+ * Uses the shared component library. Finance additionally gets a
+ * bank-verification-scoped card below the shared content — the rest of this
+ * screen stays the same one fixed, unscoped view for every other role.
  */
 
 // --- Types & data (would come from your API layer) ------------------------
@@ -85,7 +89,73 @@ const CYCLE_ROWS: CycleRow[] = [
   { stage: 'Final Approval', n: '790', median: '1 day', p90: '3 days' },
 ];
 
+// Bank-specific analytics Finance never had — flagged in the audit as
+// original work, not a VendorVault port, since VV's Insights screen is
+// org-wide too. `identityMatch` is a percentage string ('98%') on records
+// where Finance has actually run the NPCI check, and '—' where it hasn't
+// (Meridian, still `pending`) — both excluded from the average explicitly,
+// not coerced to 0, so a name-match of "97%" only ever means 97%, not
+// "97% including some silent zeros."
+const ALL_RECORDS = Object.values(RECORDS);
+const BANK_VERIFIED = ALL_RECORDS.filter((r) => /^\d+%$/.test(r.identityMatch));
+const AVG_IDENTITY_MATCH = BANK_VERIFIED.length
+  ? Math.round(BANK_VERIFIED.reduce((sum, r) => sum + parseInt(r.identityMatch, 10), 0) / BANK_VERIFIED.length)
+  : null;
+
+function bankNameFor(r: (typeof ALL_RECORDS)[number]): string {
+  return r.bankFields.find((f) => f.label === 'Bank Name')?.value ?? '—';
+}
+
 // --- Regions --------------------------------------------------------------
+
+function BankVerificationAnalyticsCard() {
+  return (
+    <Card className="p-6 lg:col-span-2">
+      <h2 className="text-headline-md text-on-surface mb-1">Bank verification analytics</h2>
+      <p className="text-metadata text-text-faint mb-6">
+        Finance-scoped — NPCI name-match outcomes, not the invitation-funnel view everyone else sees above.
+      </p>
+      <div className="grid grid-cols-2 gap-4 mb-6">
+        <div className="p-4 border border-border-hairline rounded-lg bg-surface flex flex-col items-center justify-center text-center">
+          <span className="text-metadata text-text-faint uppercase font-semibold mb-1">Verified</span>
+          <span className="text-2xl font-bold tabular-nums mb-1 text-status-green">
+            {BANK_VERIFIED.length} of {ALL_RECORDS.length}
+          </span>
+          <span className="text-metadata text-on-surface-variant tabular-nums">
+            {Math.round((BANK_VERIFIED.length / ALL_RECORDS.length) * 100)}% of onboarding records
+          </span>
+        </div>
+        <div className="p-4 border border-border-hairline rounded-lg bg-surface flex flex-col items-center justify-center text-center">
+          <span className="text-metadata text-text-faint uppercase font-semibold mb-1">Avg. name-match</span>
+          <span className="text-2xl font-bold tabular-nums mb-1 text-status-green">
+            {AVG_IDENTITY_MATCH === null ? '—' : `${AVG_IDENTITY_MATCH}%`}
+          </span>
+          <span className="text-metadata text-on-surface-variant tabular-nums">across {BANK_VERIFIED.length} verified accounts</span>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-surface border-b border-border-hairline">
+              <th className="py-2 px-4 text-metadata font-semibold uppercase text-text-faint">Vendor</th>
+              <th className="py-2 px-4 text-metadata font-semibold uppercase text-text-faint">Bank</th>
+              <th className="py-2 px-4 text-metadata font-semibold uppercase text-text-faint text-right">Name-match</th>
+            </tr>
+          </thead>
+          <tbody className="text-body-base">
+            {BANK_VERIFIED.map((r) => (
+              <tr key={r.ref} className="border-b border-border-hairline last:border-0">
+                <td className="py-2 px-4 text-on-surface">{r.name}</td>
+                <td className="py-2 px-4 text-on-surface-variant">{bankNameFor(r)}</td>
+                <td className="py-2 px-4 text-right tabular-nums text-status-green font-medium">{r.identityMatch}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
 
 function AiInsightsCard() {
   const [query, setQuery] = useState('');
@@ -234,6 +304,7 @@ function CycleTimeCard() {
 // --- Screen ---------------------------------------------------------------
 
 export default function Analytics() {
+  const { role } = useRole();
   return (
     <AppShell activeNav="Performance">
       <div className="flex-grow p-margin-mobile md:p-margin-desktop space-y-gutter max-w-7xl mx-auto w-full">
@@ -248,6 +319,7 @@ export default function Analytics() {
           <Phase2StatsCard />
           <InvitationFunnelCard />
           <CycleTimeCard />
+          {role === 'finance' && <BankVerificationAnalyticsCard />}
         </div>
       </div>
     </AppShell>

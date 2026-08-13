@@ -1,4 +1,5 @@
 import type { BadgeTone } from '../components/Badge';
+import { ROLE_DEFS, type AppRole } from './roles';
 
 /**
  * Supplier onboarding records — the single source of truth for a record's
@@ -151,6 +152,10 @@ export interface RecordData {
   raisedOn: string;
   /** Onboarding duration: submitted→approved for approved records, else elapsed. */
   onboarding: { label: string; value: string };
+  /** Who on Procurement sent this supplier's invitation — drives Overview's
+   *  Blocked by Track rollup, so a Procurement stakeholder sees suppliers they
+   *  personally invited, not the whole org's pipeline. */
+  invitedBy: string;
   reviewer: { name: string; avatar?: string };
   tracks: Record<TrackLabel, TrackState>;
   blocker?: Blocker;
@@ -184,6 +189,25 @@ export function formatOverdue(minutes: number): string {
 }
 
 export const allTracksApproved = (r: RecordData) => TRACK_ORDER.every((t) => r.tracks[t] === 'approved');
+
+/** A track is only "actionable" once work has actually started on it — a
+ *  'pending' track (not yet opened, or blocked upstream on another track)
+ *  has nothing yet for its owner to decide. */
+const ACTIONABLE_STATES = ['in_review', 'stalled'] as const;
+
+/** Which records are actionable for a role right now — the single source for
+ *  both Reviewer Panel's queue and the Queue screen, so a role's "how many do
+ *  I have to do" can't disagree between the two. */
+export function queueForRole(role: AppRole): RecordData[] {
+  const track = ROLE_DEFS[role].track;
+  const records = Object.values(RECORDS);
+  if (!track) {
+    // No single track (e.g. Director) — full-oversight view: anything not yet
+    // fully approved.
+    return records.filter((r) => !r.approved);
+  }
+  return records.filter((r) => (ACTIONABLE_STATES as readonly string[]).includes(r.tracks[track]));
+}
 
 /** One security document from a record's set, by DOC_TYPES id. */
 export function securityDoc(r: RecordData, docId: string): SecurityDocument | undefined {
@@ -263,6 +287,7 @@ const CONTOSO: RecordData = {
   turnoverBand: 'Large (>₹250 Cr)',
   raisedOn: 'Jul 15, 2026',
   onboarding: { label: 'In review', value: '14 days' },
+  invitedBy: 'Anita Rao',
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'stalled', Finance: 'approved', Legal: 'in_review' },
   blocker: {
@@ -400,6 +425,7 @@ const TECHNOVA: RecordData = {
   turnoverBand: 'Mid (₹50–250 Cr)',
   raisedOn: 'Sep 07, 2025',
   onboarding: { label: 'Onboarded in', value: '9 days' },
+  invitedBy: 'Anita Rao',
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'approved', Finance: 'approved', Legal: 'approved' },
   agreement: {
@@ -524,6 +550,7 @@ const GLOBETREK: RecordData = {
   turnoverBand: 'Small (<₹50 Cr)',
   raisedOn: 'Jul 27, 2026',
   onboarding: { label: 'In review', value: '6 days' },
+  invitedBy: 'Kabir Desai',
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'in_review', Finance: 'approved', Legal: 'pending' },
   agreement: {
@@ -616,8 +643,8 @@ const GLOBETREK: RecordData = {
     { at: 'Jul 27, 2:20 PM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
     { at: 'Jul 27, 9:10 AM', actor: 'System', event: 'Entered Review — IT/Security and finance tracks opened' },
     { at: 'Jul 27, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-    { at: 'Jul 24, 9:30 AM', actor: 'Anita Rao', event: 'Invitation sent to GlobeTrek Logistics' },
-    { at: 'Jul 22, 4:10 PM', actor: 'Anita Rao', event: 'Sourcing picked up the request' },
+    { at: 'Jul 24, 9:30 AM', actor: 'Kabir Desai', event: 'Invitation sent to GlobeTrek Logistics' },
+    { at: 'Jul 22, 4:10 PM', actor: 'Kabir Desai', event: 'Sourcing picked up the request' },
     { at: 'Jul 22, 11:00 AM', actor: 'Rohan Gupta', event: 'Product request PR-8842 raised' },
   ],
   overviewKpis: [
@@ -644,6 +671,7 @@ const ASTER: RecordData = {
   turnoverBand: 'Mid (₹50–250 Cr)',
   raisedOn: 'Aug 02, 2026',
   onboarding: { label: 'In review', value: '2 days' },
+  invitedBy: 'Anita Rao',
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'in_review', Finance: 'approved', Legal: 'pending' },
   agreement: {
@@ -756,6 +784,7 @@ const MERIDIAN: RecordData = {
   turnoverBand: 'Small (<₹50 Cr)',
   raisedOn: 'Aug 07, 2026',
   onboarding: { label: 'In onboarding', value: '5 days' },
+  invitedBy: 'Anita Rao',
   reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
   tracks: { 'IT/Security': 'pending', Finance: 'pending', Legal: 'pending' },
   agreement: {
