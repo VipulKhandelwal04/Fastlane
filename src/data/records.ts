@@ -560,10 +560,111 @@ const GLOBETREK: RecordData = {
     'GlobeTrek Logistics is a freight & logistics supplier under review. Finance has approved the bank account. IT/Security has queried an address mismatch on the incorporation certificate; the legal track has not opened yet. Final approval is gated on all three.',
 };
 
+const ASTER: RecordData = {
+  ref: 'APP-2024-08972',
+  name: 'Aster Chemicals',
+  legalName: 'Aster Chemicals Pvt Ltd',
+  status: 'In Review',
+  statusTone: 'info',
+  approved: false,
+  vendorId: null,
+  gstin: '24AAECA5521P1Z9',
+  pan: 'AAECA5521P',
+  category: 'Chemicals & Materials',
+  turnoverBand: 'Mid (₹50–250 Cr)',
+  raisedOn: 'Nov 08, 2024',
+  onboarding: { label: 'In review', value: '2 days' },
+  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
+  tracks: { 'IT/Security': 'in_review', Finance: 'approved', Legal: 'pending' },
+  agreement: {
+    status: 'Not sent',
+    version: '—',
+    signatory: '—',
+  },
+  identityMatch: '97%',
+  bankFields: [
+    { label: 'Bank Name', value: 'Kotak Mahindra Bank' },
+    { label: 'IFSC Code', value: 'KKBK0001234', mono: true },
+    { label: 'Account Number', value: 'XXXXXX6613', mono: true },
+    { label: 'Account Holder', value: 'Aster Chemicals Pvt Ltd' },
+  ],
+  documents: [
+    { type: 'GST Certificate', icon: 'description', uploaded: 'Nov 08, 2024', status: 'Verified' },
+    { type: 'PAN Card', icon: 'badge', uploaded: 'Nov 08, 2024', status: 'Verified' },
+    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Nov 08, 2024', status: 'In Review' },
+  ],
+  verificationChecks: [
+    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Verified', checkedAt: 'Nov 08, 10:15' },
+    { label: 'PAN', method: 'Derived from GSTIN', status: 'Verified', checkedAt: 'Nov 08, 10:15' },
+    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Verified', checkedAt: 'Nov 08, 11:02' },
+    { label: 'Legal name match', method: 'GST Network & MCA registry', status: 'Verified', checkedAt: 'Nov 08, 10:16' },
+    { label: 'Incorporation document', method: 'Manual document review', status: 'Pending', checkedAt: '—' },
+  ],
+  reviewNotes: [
+    {
+      team: 'IT/Security',
+      reviewer: 'Sarah Jenkins',
+      decision: 'Pending',
+      note: 'GSTIN, PAN and legal name verified with no discrepancies. Incorporation document is in queue for manual review — nothing flagged so far.',
+      at: 'Nov 09, 9:40 AM',
+    },
+    {
+      team: 'Finance',
+      reviewer: 'Michael Chen',
+      decision: 'Approved',
+      note: 'Bank account confirmed via NPCI name-match. Account holder name matches the registered legal name.',
+      at: 'Nov 08, 3:20 PM',
+    },
+    {
+      team: 'Legal',
+      reviewer: 'Unassigned',
+      decision: 'Pending',
+      note: 'Vendor agreement not yet issued — held until IT/Security clears the incorporation document review.',
+      at: '—',
+    },
+  ],
+  messages: [
+    {
+      team: 'Finance',
+      name: 'Michael Chen',
+      at: 'Nov 08, 3:20 PM',
+      body: 'Bank account name-match passed, no exceptions. Finance track approved.',
+    },
+  ],
+  supportTickets: [],
+  evidence: [
+    { label: 'GST Network lookup response', kind: 'Verification report', source: 'GST Network', date: 'Nov 08', icon: 'verified' },
+    { label: 'Bank account validation response', kind: 'Name-match report', source: 'NPCI', date: 'Nov 08', icon: 'account_balance' },
+    { label: 'GST Certificate.pdf', kind: 'Uploaded document', source: 'Supplier', date: 'Nov 08', icon: 'description' },
+  ],
+  history: [
+    { at: 'Nov 09, 9:40 AM', actor: 'Sarah Jenkins', event: 'IT/Security reviewing incorporation document' },
+    { at: 'Nov 08, 3:20 PM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
+    { at: 'Nov 08, 11:02 AM', actor: 'System', event: 'Bank account verified via NPCI name-match' },
+    { at: 'Nov 08, 10:15 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
+    { at: 'Nov 08, 9:05 AM', actor: 'System', event: 'Entered Review — IT/Security and finance tracks opened' },
+    { at: 'Nov 08, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
+  ],
+  timeline: [
+    { time: 'Nov 09, 9:40 AM', text: 'IT/Security is reviewing the incorporation document', current: true },
+    { time: 'Nov 08, 3:20 PM', text: 'Finance approved the bank account' },
+    { time: 'Nov 08, 10:15 AM', text: 'GSTIN and PAN verified' },
+  ],
+  overviewKpis: [
+    { label: 'Current stage', value: 'Review' },
+    { label: 'Review tracks', value: '1 / 3 approved' },
+    { label: 'Identity match', value: '97%' },
+    { label: 'Days in review', value: '2' },
+  ],
+  aiSummary:
+    'Aster Chemicals is a chemicals & materials supplier under review. Finance has approved the bank account with no exceptions. IT/Security has verified GSTIN, PAN and legal name and is completing manual review of the incorporation document — nothing flagged so far. Legal has not opened yet, pending IT/Security sign-off.',
+};
+
 export const RECORDS: Record<string, RecordData> = {
   [CONTOSO.ref]: CONTOSO,
   [TECHNOVA.ref]: TECHNOVA,
   [GLOBETREK.ref]: GLOBETREK,
+  [ASTER.ref]: ASTER,
 };
 
 export const DEFAULT_RECORD = CONTOSO;

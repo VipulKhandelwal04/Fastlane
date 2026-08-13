@@ -44,6 +44,11 @@ export interface ProductRequest {
   vendorId: string | null;
   /** Application ref of the resulting onboarding record, once one exists. */
   recordRef: string | null;
+  /** Only set when recordRef is null — why there's nothing to view yet (or,
+   *  for a declined/expired invitation, why there never will be). Shown in
+   *  place of "View record" so the disabled state explains itself instead of
+   *  looking like a broken link. */
+  recordUnavailableReason?: string;
 }
 
 /** Whole days between two ISO dates (b − a). */
@@ -114,6 +119,7 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     handledBy: 'Anita Rao · Procurement',
     vendorId: null,
     recordRef: null,
+    recordUnavailableReason: 'Awaiting supplier invite',
   },
   {
     ref: 'PR-8963',
@@ -130,6 +136,94 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     handledBy: 'Awaiting Sourcing pickup',
     vendorId: null,
     recordRef: null,
+    recordUnavailableReason: 'Awaiting Sourcing pickup',
+  },
+  // --- Reconciled against the supplier portal's SUPPLIER_ACCOUNTS roster
+  // (src/data/supplier.tsx) — every supplier with a live account traces back
+  // to a request here, so "every product request you've raised" is actually
+  // true instead of silently dropping the ones that reached invitation.
+  {
+    ref: 'PR-8901',
+    product: 'Specialty industrial chemicals & solvents supply',
+    category: 'Chemicals & Materials',
+    preferredVendor: 'Aster Chemicals',
+    budget: '₹1.2 Cr',
+    raisedOn: 'Nov 01, 2024',
+    raisedAt: '2024-11-01',
+    stageIndex: 3, // in supplier onboarding — application submitted Nov 08, now under review
+    stageDates: ['Nov 01, 2024 · 10:00', 'Nov 01, 2024 · 15:40', 'Nov 04, 2024 · 09:00', 'Nov 08, 2024 · 09:00', null],
+    status: 'In onboarding',
+    statusTone: 'warning',
+    handledBy: 'Sarah Jenkins · IT/Security',
+    vendorId: null,
+    recordRef: 'APP-2024-08972',
+  },
+  {
+    ref: 'PR-8842',
+    product: 'Freight & logistics services — Mumbai/Pune regional lanes',
+    category: 'Freight & Logistics',
+    preferredVendor: 'GlobeTrek Logistics',
+    budget: '₹85 L',
+    raisedOn: 'Oct 28, 2024',
+    raisedAt: '2024-10-28',
+    stageIndex: 3, // in supplier onboarding — application submitted Nov 02, now under review
+    stageDates: ['Oct 28, 2024 · 11:00', 'Oct 28, 2024 · 16:10', 'Oct 30, 2024 · 09:30', 'Nov 02, 2024 · 09:00', null],
+    status: 'In onboarding',
+    statusTone: 'warning',
+    handledBy: 'Sarah Jenkins · IT/Security',
+    vendorId: null,
+    recordRef: 'APP-2024-08841',
+  },
+  {
+    ref: 'PR-8988',
+    product: 'Catering & pantry food-supply contract',
+    category: 'Food & Beverage',
+    preferredVendor: 'Meridian Foods',
+    budget: '₹35 L',
+    raisedOn: 'Nov 04, 2024',
+    raisedAt: '2024-11-04',
+    stageIndex: 2, // invitation sent — supplier started onboarding but hasn't submitted yet
+    stageDates: ['Nov 04, 2024 · 09:30', 'Nov 04, 2024 · 14:00', 'Nov 05, 2024 · 10:00', null, null],
+    status: 'Onboarding in progress',
+    statusTone: 'info',
+    handledBy: 'Meridian Foods (supplier)',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Supplier onboarding in progress',
+  },
+  {
+    ref: 'PR-8993',
+    product: 'Automotive spare parts — replacement inventory',
+    category: 'Automotive',
+    preferredVendor: 'Pinnacle Auto Parts',
+    budget: '₹28 L',
+    raisedOn: 'Oct 30, 2024',
+    raisedAt: '2024-10-30',
+    stageIndex: 2, // invitation sent — declined before submitting
+    stageDates: ['Oct 30, 2024 · 10:15', 'Oct 30, 2024 · 15:00', 'Oct 31, 2024 · 09:00', null, null],
+    status: 'Declined',
+    statusTone: 'error',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Invitation declined — no record was created',
+  },
+  {
+    ref: 'PR-8994',
+    product: 'Freight forwarding — expedited domestic routes',
+    category: 'Freight & Logistics',
+    preferredVendor: 'Orbit Freight',
+    budget: '₹45 L',
+    raisedOn: 'Oct 20, 2024',
+    raisedAt: '2024-10-20',
+    stageIndex: 2, // invitation sent — link lapsed before submitting
+    stageDates: ['Oct 20, 2024 · 09:00', 'Oct 20, 2024 · 14:20', 'Oct 21, 2024 · 09:00', null, null],
+    status: 'Invitation Expired',
+    statusTone: 'error',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Invitation expired — no record was created',
   },
 ] satisfies ProductRequest[])
   // Newest raised request first.
