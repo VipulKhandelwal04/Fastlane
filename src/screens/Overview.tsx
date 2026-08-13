@@ -8,7 +8,7 @@ import { useRole, ROLE_DEFS, type AppRole } from '../data/roles';
 import { PRODUCT_REQUESTS } from '../data/requests';
 import { useOnboarding } from '../data/onboardingProgress';
 import { docLabel } from '../data/documents';
-import { RECORDS, TRACK_ORDER, type TrackState } from '../data/records';
+import { RECORDS, TRACK_ORDER, queueForRole, type TrackState, type TrackLabel } from '../data/records';
 import { LIVE_INVITATIONS } from '../data/invitations';
 import { INTEGRATIONS } from './Integrations';
 import { REJECTED_COUNT } from './WebhookLog';
@@ -61,7 +61,7 @@ type MainPanel = 'requests' | 'exceptions';
 /** The second card in the 'exceptions' panel — defaults to the (currently
  *  always-empty) Expiring Invitations placeholder. Roles with a live,
  *  VendorVault-derived rollup of their own swap it in here instead. */
-type ExtraCard = 'blockedByTrack' | 'awaitingSignature' | 'approvalQueue';
+type ExtraCard = 'blockedByTrack' | 'awaitingSignature' | 'approvalQueue' | 'myQueue';
 
 /** Full-width rows below the main panel, in order — for content too specific
  *  to a single role to fight over the shared second-card slot above. */
@@ -109,6 +109,10 @@ interface ExpiringItem {
   name: string;
   /** What's expiring — the vendor agreement, or which security document. */
   kind: string;
+  /** Which track owns this expiry — Legal for the agreement, IT/Security for
+   *  every security document. Lets a track-scoped viewer see only their own
+   *  expiries instead of the other track's renewals mixed into their tracker. */
+  track: TrackLabel;
   expiresOn: string;
   days: number;
   bucket: ExpiryBucket;
@@ -120,19 +124,33 @@ const EXPIRING_SOON: ExpiringItem[] = Object.values(RECORDS)
     if (r.agreement.status === 'Signed' && r.agreement.expiresInDays !== undefined) {
       const bucket = expiryBucket(r.agreement.expiresInDays);
       if (bucket) {
-        items.push({ ref: r.ref, name: r.name, kind: 'Vendor agreement', expiresOn: r.agreement.expiresOn as string, days: r.agreement.expiresInDays, bucket });
+        items.push({ ref: r.ref, name: r.name, kind: 'Vendor agreement', track: 'Legal', expiresOn: r.agreement.expiresOn as string, days: r.agreement.expiresInDays, bucket });
       }
     }
     for (const doc of r.securityReview.documents) {
       if (doc.expiresInDays === undefined) continue;
       const bucket = expiryBucket(doc.expiresInDays);
       if (!bucket) continue;
-      items.push({ ref: r.ref, name: r.name, kind: docLabel(doc.docId), expiresOn: doc.expiresOn as string, days: doc.expiresInDays, bucket });
+      items.push({ ref: r.ref, name: r.name, kind: docLabel(doc.docId), track: 'IT/Security', expiresOn: doc.expiresOn as string, days: doc.expiresInDays, bucket });
     }
     return items;
   })
   .sort((a, b) => a.days - b.days);
-const NEAREST_EXPIRY = EXPIRING_SOON.length ? EXPIRING_SOON[0].days : null;
+
+/** Scoped view of `EXPIRING_SOON` for a single track — the same list a
+ *  track-scoped stat tile and its card below must both read, so they can't
+ *  disagree about the count or which item is nearest. `null` (full oversight)
+ *  sees everything. */
+function expiringFor(track: TrackLabel | null): ExpiringItem[] {
+  return track ? EXPIRING_SOON.filter((i) => i.track === track) : EXPIRING_SOON;
+}
+
+// Legal's own "Expiring Soon" stat tile must count and caption off the same
+// scoped list as the card below it — previously both read the unscoped
+// EXPIRING_SOON, so her tile could cite an IT/Security certificate's overdue
+// days while the card underneath showed only her vendor agreements.
+const LEGAL_EXPIRING = expiringFor('Legal');
+const LEGAL_NEAREST_EXPIRY = LEGAL_EXPIRING.length ? LEGAL_EXPIRING[0].days : null;
 
 // --- Role-scoped content (would come from your API layer) -----------------
 
@@ -256,6 +274,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'Cleared Today', value: '2', caption: 'On track', captionTone: 'success' },
     ],
     panel: 'exceptions',
+    extraCard: 'myQueue',
     extraRows: ['expiringDocs'],
   },
   finance: {
@@ -287,6 +306,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'Avg. Turnaround', value: '4h', caption: 'Within SLA', captionTone: 'faint' },
     ],
     panel: 'exceptions',
+    extraCard: 'myQueue',
   },
   legal: {
     dayItems: [
@@ -321,10 +341,14 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'Signed (7d)', value: '5', caption: 'Completed', captionTone: 'success' },
       {
         label: 'Expiring Soon',
-        value: String(EXPIRING_SOON.length),
+        value: String(LEGAL_EXPIRING.length),
         caption:
-          NEAREST_EXPIRY === null ? 'None' : NEAREST_EXPIRY < 0 ? `${-NEAREST_EXPIRY}d overdue` : `Nearest in ${NEAREST_EXPIRY}d`,
-        captionTone: EXPIRING_SOON.length ? 'warning' : 'faint',
+          LEGAL_NEAREST_EXPIRY === null
+            ? 'None'
+            : LEGAL_NEAREST_EXPIRY < 0
+              ? `${-LEGAL_NEAREST_EXPIRY}d overdue`
+              : `Nearest in ${LEGAL_NEAREST_EXPIRY}d`,
+        captionTone: LEGAL_EXPIRING.length ? 'warning' : 'faint',
       },
     ],
     panel: 'exceptions',
@@ -752,6 +776,75 @@ function ApprovalQueueCard() {
   );
 }
 
+/**
+ * Finance and IT/Security had no `extraCard`, so both fell through to
+ * Expiring Invitations — a card about sending invitations neither role does.
+ * This is their actual second card: their own track's queue, the same
+ * `queueForRole()` Reviewer Panel and the Queue screen already share, so it
+ * can't disagree with either about how many records are actionable.
+ */
+function MyQueueCard() {
+  const navigate = useNavigate();
+  const { role } = useRole();
+  const track = ROLE_DEFS[role].track;
+  const rows = track ? queueForRole(role) : [];
+  const emptyCopy =
+    track === 'Finance'
+      ? 'No bank verifications waiting on you.'
+      : track === 'IT/Security'
+        ? 'Nothing on your IT/Security queue right now.'
+        : 'Nothing waiting on you right now.';
+
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">My Queue</h3>
+        <p className="text-metadata text-text-faint mt-1">
+          {track ? `Records on your ${track} track needing action.` : 'Records needing action.'}
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
+          <p className="text-body-base text-text-near-black font-semibold">All clear</p>
+          <p className="text-metadata text-text-faint mt-1">{emptyCopy}</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['Supplier', 'State', 'Raised'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {rows.map((row) => (
+                <tr
+                  key={row.ref}
+                  onClick={() => navigate(`/record-compliance/${row.ref}`)}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 group-hover:text-primary">{row.name}</td>
+                  <td className="px-5 py-3">
+                    <Badge tone={TRACK_STATE_TONE[row.tracks[track as TrackLabel]]}>
+                      {TRACK_STATE_LABEL[row.tracks[track as TrackLabel]]}
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-3 text-text-faint tabular-nums">{row.raisedOn}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 const EXPIRY_BUCKET_TONE: Record<ExpiryBucket, BadgeTone> = {
   Expired: 'error',
   '≤14 days': 'warning',
@@ -766,19 +859,30 @@ const EXPIRY_BUCKET_TONE: Record<ExpiryBucket, BadgeTone> = {
  * security questionnaire expiries in from `EXPIRING_SOON`, so Legal and
  * IT/Security share one live tracker instead of each needing their own.
  * "Expiring Soon" was previously a hardcoded '0' with no data behind it.
+ * Scoped to the signed-in track: Legal sees only vendor agreements,
+ * IT/Security sees only its own certificates — previously both tracks saw
+ * the same unscoped list, so Legal's tracker carried IT/Security's
+ * certificate renewals and vice versa, told apart only by a Document column.
  */
 function ExpiringDocsCard() {
   const navigate = useNavigate();
+  const { role } = useRole();
+  const track = ROLE_DEFS[role].track;
+  const rows = expiringFor(track);
 
   return (
     <Card as="section" className="flex flex-col">
       <div className="p-5 border-b border-border-hairline">
         <h3 className="text-headline-md text-text-near-black">Expiring Soon</h3>
         <p className="text-metadata text-text-faint mt-1">
-          Signed agreements and security certifications up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.
+          {track === 'Legal'
+            ? 'Signed vendor agreements up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.'
+            : track === 'IT/Security'
+              ? 'Security certifications up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.'
+              : 'Signed agreements and security certifications up for renewal, bucketed by how urgent: Expired, ≤14 days, ≤60 days.'}
         </p>
       </div>
-      {EXPIRING_SOON.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
           <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
           <p className="text-body-base text-text-near-black font-semibold">Nothing expiring within 60 days</p>
@@ -797,7 +901,7 @@ function ExpiringDocsCard() {
               </tr>
             </thead>
             <tbody className="text-body-base text-on-surface">
-              {EXPIRING_SOON.map((row) => (
+              {rows.map((row) => (
                 <tr
                   key={`${row.ref}-${row.kind}`}
                   onClick={() => navigate(`/record-compliance/${row.ref}`)}
@@ -1032,6 +1136,8 @@ export default function Overview() {
                 <AwaitingSignatureCard />
               ) : content.extraCard === 'approvalQueue' ? (
                 <ApprovalQueueCard />
+              ) : content.extraCard === 'myQueue' ? (
+                <MyQueueCard />
               ) : (
                 <ExpiringInvitationsCard />
               )}

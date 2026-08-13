@@ -11,7 +11,14 @@ import { RECORDS } from '../data/records';
  * (app-shell + AI insights + KPI stat tiles + invitation funnel + cycle-time table).
  * Uses the shared component library. Finance additionally gets a
  * bank-verification-scoped card below the shared content — the rest of this
- * screen stays the same one fixed, unscoped view for every other role.
+ * screen stays the same one fixed, unscoped view for every role that reaches
+ * it. That's a deliberate call, not an oversight: the invitation funnel and
+ * cycle-time content is genuinely org-wide MI, appropriate for the
+ * full-oversight roles (Director, Admin) still in its nav. Procurement Head
+ * no longer has 'Analytics' in nav (src/data/roles.tsx) — she owns a handful
+ * of suppliers she personally invited, not the org's funnel, and there's no
+ * way to scope a 2,500-target-list funnel down to a 5-record dataset without
+ * fabricating numbers that don't correspond to anything real.
  */
 
 // --- Types & data (would come from your API layer) ------------------------
