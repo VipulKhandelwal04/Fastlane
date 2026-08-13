@@ -1,4 +1,4 @@
-import { useMemo, useState, type InputHTMLAttributes } from 'react';
+import { useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -124,6 +124,126 @@ function DateField({ label, id, ...rest }: { label: string } & InputHTMLAttribut
   );
 }
 
+type DatePreset = 'yesterday' | 'last7' | 'last30' | 'custom';
+
+const DATE_PRESETS: { key: DatePreset; label: string }[] = [
+  { key: 'yesterday', label: 'Yesterday' },
+  { key: 'last7', label: 'Last 7 days' },
+  { key: 'last30', label: 'Last 30 days' },
+  { key: 'custom', label: 'Custom range' },
+];
+
+/** Every seed request was raised in Oct/Nov 2024 — anchoring the presets to
+ *  the real wall-clock date would make "Last 7 days" etc. match nothing
+ *  against this fixed dataset. Anchor to the most recently raised request
+ *  instead, so the presets filter against dates that actually exist. */
+const LATEST_RAISED_AT = PRODUCT_REQUESTS.reduce(
+  (latest, r) => (r.raisedAt > latest ? r.raisedAt : latest),
+  PRODUCT_REQUESTS[0].raisedAt,
+);
+
+function isoDaysBefore(iso: string, days: number): string {
+  const d = new Date(iso);
+  d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatDateDisplay(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+interface DateRangePickerProps {
+  preset: DatePreset | null;
+  dateFrom: string;
+  dateTo: string;
+  onChange: (preset: DatePreset, from: string, to: string) => void;
+}
+
+/** Preset-driven date range picker for "raised on" filtering — Yesterday /
+ *  Last 7 days / Last 30 days apply immediately; Custom range reveals two
+ *  date inputs and stays open until the stakeholder clicks away. */
+function DateRangePicker({ preset, dateFrom, dateTo, onChange }: DateRangePickerProps) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [open]);
+
+  const applyPreset = (key: DatePreset) => {
+    if (key === 'yesterday') {
+      const d = isoDaysBefore(LATEST_RAISED_AT, 1);
+      onChange('yesterday', d, d);
+      setOpen(false);
+    } else if (key === 'last7') {
+      onChange('last7', isoDaysBefore(LATEST_RAISED_AT, 6), LATEST_RAISED_AT);
+      setOpen(false);
+    } else if (key === 'last30') {
+      onChange('last30', isoDaysBefore(LATEST_RAISED_AT, 29), LATEST_RAISED_AT);
+      setOpen(false);
+    } else {
+      onChange('custom', dateFrom, dateTo);
+      // Custom range stays open — the stakeholder still needs to pick dates.
+    }
+  };
+
+  const label =
+    preset === 'custom'
+      ? dateFrom && dateTo
+        ? `${formatDateDisplay(dateFrom)} – ${formatDateDisplay(dateTo)}`
+        : 'Custom range'
+      : (DATE_PRESETS.find((p) => p.key === preset)?.label ?? 'Raised date');
+
+  return (
+    <div className="relative" ref={containerRef}>
+      <label className="block text-body-base text-on-surface mb-1">Raised date</label>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="w-full flex items-center justify-between gap-2 text-body-base bg-surface-pure border border-border-hairline rounded-lg px-3.5 py-2.5 text-left transition-colors focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container"
+      >
+        <span className={`flex items-center gap-2 truncate ${preset ? 'text-on-surface' : 'text-text-faint'}`}>
+          <Icon name="calendar_today" className="text-[16px] text-text-faint shrink-0" />
+          <span className="truncate">{label}</span>
+        </span>
+        <Icon name={open ? 'expand_less' : 'expand_more'} className="text-[18px] text-text-faint shrink-0" />
+      </button>
+
+      {open && (
+        <div className="absolute z-10 mt-2 w-72 bg-surface-pure border border-border-hairline rounded-xl shadow-card p-2">
+          <div className="flex flex-col">
+            {DATE_PRESETS.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => applyPreset(p.key)}
+                className={`text-left px-3 py-2 rounded-lg text-body-base transition-colors ${
+                  preset === p.key
+                    ? 'bg-primary-container text-on-primary font-semibold'
+                    : 'text-on-surface hover:bg-surface-container-low'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          {preset === 'custom' && (
+            <div className="grid grid-cols-2 gap-2 p-2 pt-3 border-t border-border-hairline mt-2">
+              <DateField label="From" value={dateFrom} onChange={(e) => onChange('custom', e.target.value, dateTo)} />
+              <DateField label="To" value={dateTo} onChange={(e) => onChange('custom', dateFrom, e.target.value)} />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' },
   ...Array.from(new Set(PRODUCT_REQUESTS.map((r) => r.status)))
@@ -137,6 +257,7 @@ export default function MyRequests() {
   const [status, setStatus] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [datePreset, setDatePreset] = useState<DatePreset | null>(null);
 
   const total = PRODUCT_REQUESTS.length;
   const approved = PRODUCT_REQUESTS.filter((r) => r.stageIndex === 4).length;
@@ -166,6 +287,7 @@ export default function MyRequests() {
     setStatus('all');
     setDateFrom('');
     setDateTo('');
+    setDatePreset(null);
   };
 
   return (
@@ -190,7 +312,7 @@ export default function MyRequests() {
           <SummaryStat label="Awaiting pickup" value={awaiting} tone="text-text-faint" />
         </div>
 
-        <Card className="p-5">
+        <div className="relative bg-surface-pure border border-border-hairline rounded-xl shadow-card p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:flex-wrap">
             <div className="w-full lg:w-64">
               <TextField
@@ -209,11 +331,17 @@ export default function MyRequests() {
                 onChange={(e) => setStatus(e.target.value)}
               />
             </div>
-            <div className="w-full lg:w-44">
-              <DateField label="Raised from" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
-            </div>
-            <div className="w-full lg:w-44">
-              <DateField label="Raised to" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            <div className="w-full lg:w-64">
+              <DateRangePicker
+                preset={datePreset}
+                dateFrom={dateFrom}
+                dateTo={dateTo}
+                onChange={(preset, from, to) => {
+                  setDatePreset(preset);
+                  setDateFrom(from);
+                  setDateTo(to);
+                }}
+              />
             </div>
             {filtersActive && (
               <Button variant="quiet" size="sm" onClick={clearFilters} className="lg:mb-0.5">
@@ -226,7 +354,7 @@ export default function MyRequests() {
               Showing {filtered.length} of {total} requests
             </p>
           )}
-        </Card>
+        </div>
 
         {filtered.length === 0 ? (
           <Card className="p-10 text-center">
