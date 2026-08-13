@@ -925,41 +925,6 @@ function ApprovalsModule() {
   );
 }
 
-function TimelineModule() {
-  const record = useRecordData();
-  const { escalations } = useOnboarding();
-  // Manual escalation-log entries (newest last-added first) sit ahead of the
-  // record's static timeline, so a Reassign/Escalate now action shows up here
-  // immediately instead of only living in the BlockedBanner.
-  const manual = escalations
-    .filter((e) => e.ref === record.ref)
-    .slice()
-    .reverse()
-    .map((e) => ({ time: 'Just now', text: `${e.detail} — ${e.team} track, by ${e.actor}` }));
-  const events = [...manual, ...record.timeline];
-  return (
-    <div>
-      <h4 className="text-mono-eyebrow text-text-faint uppercase mb-4 tracking-widest">Recent Activity</h4>
-      <div className="relative border-l border-border-hairline ml-3 space-y-6 pb-4">
-        {events.map((event, i) => (
-          <div key={i} className="relative pl-6">
-            <div
-              className={`absolute left-[-5px] top-1 w-2.5 h-2.5 rounded-full border-2 border-background ${
-                i === 0 ? 'bg-primary' : 'bg-border-strong'
-              }`}
-            />
-            <p className="text-metadata text-text-faint mb-1 tabular-nums">{event.time}</p>
-            <p className="text-body-base text-on-surface">{event.text}</p>
-          </div>
-        ))}
-      </div>
-      <button className="w-full text-center text-secondary text-metadata hover:text-primary transition-colors py-2 border border-border-hairline rounded-lg bg-surface-pure">
-        View full timeline
-      </button>
-    </div>
-  );
-}
-
 // --- Tab panels -----------------------------------------------------------
 
 function ProfileDocumentsPanel() {
@@ -1493,7 +1458,6 @@ export default function RecordDetailCompliance() {
             <div className="p-6 space-y-8">
               <AiSummaryCard />
               <ApprovalsModule />
-              <TimelineModule />
             </div>
           </aside>
         </div>

@@ -80,12 +80,6 @@ export interface HistoryEntry {
   event: string;
 }
 
-export interface TimelineEvent {
-  time: string;
-  text: string;
-  current?: boolean;
-}
-
 export type AgreementStatus = 'Not sent' | 'Awaiting signature' | 'Signed';
 
 /** The vendor agreement's own lifecycle — separate from the Legal track's
@@ -144,7 +138,6 @@ export interface RecordData {
   supportTickets: SupportTicket[];
   evidence: EvidenceItem[];
   history: HistoryEntry[];
-  timeline: TimelineEvent[];
   overviewKpis: { label: string; value: string }[];
   aiSummary: string;
 }
@@ -323,12 +316,9 @@ const CONTOSO: RecordData = {
     { at: 'Jul 15, 10:05 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
     { at: 'Jul 15, 9:02 AM', actor: 'System', event: 'Entered Review — IT/Security, finance and legal tracks opened' },
     { at: 'Jul 15, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: '12 minutes ago', text: 'SLA breached — escalated to IT/Security Lead Priya Nair', current: true },
-    { time: 'Today, 10:42 AM', text: 'IT/Security is reviewing the incorporation document' },
-    { time: 'Today, 9:20 AM', text: 'Legal issued the vendor agreement for e-signature' },
-    { time: 'Jul 15, 4:10 PM', text: 'Finance approved the bank account' },
+    { at: 'Jul 15, 3:40 PM', actor: 'Anita Rao', event: 'Invitation sent to Contoso Heavy Industries' },
+    { at: 'Jul 15, 11:20 AM', actor: 'Anita Rao', event: 'Sourcing picked up the request' },
+    { at: 'Jul 15, 9:00 AM', actor: 'Rohan Gupta', event: 'Product request PR-8924 raised' },
   ],
   overviewKpis: [
     { label: 'Current stage', value: 'Review' },
@@ -436,11 +426,9 @@ const TECHNOVA: RecordData = {
     { at: 'Sep 09, 11:30 AM', actor: 'Michael Chen', event: 'Finance approved bank account verification' },
     { at: 'Sep 08, 9:40 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
     { at: 'Sep 07, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: 'Sep 16, 9:30 AM', text: 'Vendor approved — Vendor ID V-100482 issued', current: true },
-    { time: 'Sep 15, 5:45 PM', text: 'Legal approved the signed agreement' },
-    { time: 'Sep 12, 3:10 PM', text: 'IT/Security cleared statutory documents' },
+    { at: 'Sep 08, 9:30 AM', actor: 'Anita Rao', event: 'Invitation sent to TechNova Solutions' },
+    { at: 'Sep 07, 1:15 PM', actor: 'Anita Rao', event: 'Sourcing picked up the request' },
+    { at: 'Sep 07, 10:00 AM', actor: 'Rohan Gupta', event: 'Product request PR-8710 raised' },
   ],
   overviewKpis: [
     { label: 'Current stage', value: 'Approved' },
@@ -544,11 +532,9 @@ const GLOBETREK: RecordData = {
     { at: 'Jul 27, 2:20 PM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
     { at: 'Jul 27, 9:10 AM', actor: 'System', event: 'Entered Review — IT/Security and finance tracks opened' },
     { at: 'Jul 27, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: 'Jul 30, 11:15 AM', text: 'IT/Security queried an address discrepancy', current: true },
-    { time: 'Jul 28, 10:20 AM', text: 'Finance approved the bank account' },
-    { time: 'Jul 27, 2:20 PM', text: 'GSTIN and PAN verified' },
+    { at: 'Jul 24, 9:30 AM', actor: 'Anita Rao', event: 'Invitation sent to GlobeTrek Logistics' },
+    { at: 'Jul 22, 4:10 PM', actor: 'Anita Rao', event: 'Sourcing picked up the request' },
+    { at: 'Jul 22, 11:00 AM', actor: 'Rohan Gupta', event: 'Product request PR-8842 raised' },
   ],
   overviewKpis: [
     { label: 'Current stage', value: 'Review' },
@@ -644,11 +630,9 @@ const ASTER: RecordData = {
     { at: 'Aug 02, 10:15 AM', actor: 'System', event: 'GSTIN and PAN verified against GST Network' },
     { at: 'Aug 02, 9:05 AM', actor: 'System', event: 'Entered Review — IT/Security and finance tracks opened' },
     { at: 'Aug 02, 9:00 AM', actor: 'System', event: 'Onboarding application received' },
-  ],
-  timeline: [
-    { time: 'Aug 03, 9:40 AM', text: 'IT/Security is reviewing the incorporation document', current: true },
-    { time: 'Aug 02, 3:20 PM', text: 'Finance approved the bank account' },
-    { time: 'Aug 02, 10:15 AM', text: 'GSTIN and PAN verified' },
+    { at: 'Jul 29, 9:00 AM', actor: 'Anita Rao', event: 'Invitation sent to Aster Chemicals' },
+    { at: 'Jul 26, 3:40 PM', actor: 'Anita Rao', event: 'Sourcing picked up the request' },
+    { at: 'Jul 26, 10:00 AM', actor: 'Rohan Gupta', event: 'Product request PR-8901 raised' },
   ],
   overviewKpis: [
     { label: 'Current stage', value: 'Review' },
@@ -730,11 +714,8 @@ const MERIDIAN: RecordData = {
     { at: 'Aug 08, 2026 · 9:15 AM', actor: 'Meridian Foods', event: 'Completed the company details step' },
     { at: 'Aug 07, 2026 · 9:30 AM', actor: 'Meridian Foods', event: 'Accepted the invitation and started onboarding' },
     { at: 'Aug 07, 2026 · 9:00 AM', actor: 'Anita Rao', event: 'Invitation sent to Meridian Foods' },
-  ],
-  timeline: [
-    { time: 'Aug 08, 2026 · 10:00 AM', text: 'Completed the rate card step', current: true },
-    { time: 'Aug 08, 2026 · 9:15 AM', text: 'Completed the company details step' },
-    { time: 'Aug 07, 2026 · 9:30 AM', text: 'Accepted the invitation and started onboarding' },
+    { at: 'Aug 07, 2026 · 2:00 PM', actor: 'Anita Rao', event: 'Sourcing picked up the request' },
+    { at: 'Aug 07, 2026 · 9:30 AM', actor: 'Rohan Gupta', event: 'Product request PR-8988 raised' },
   ],
   overviewKpis: [
     { label: 'Current stage', value: 'Onboarding' },
