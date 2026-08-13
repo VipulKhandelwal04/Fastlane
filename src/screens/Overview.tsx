@@ -9,6 +9,10 @@ import { PRODUCT_REQUESTS } from '../data/requests';
 import { useOnboarding } from '../data/onboardingProgress';
 import { docLabel } from '../data/documents';
 import { RECORDS, TRACK_ORDER, type TrackState } from '../data/records';
+import { LIVE_INVITATIONS } from '../data/invitations';
+import { INTEGRATIONS } from './Integrations';
+import { REJECTED_COUNT } from './WebhookLog';
+import { POLICY_DECISIONS } from './Configuration';
 
 /**
  * Overview — the internal dashboard, scoped to the signed-in stakeholder.
@@ -59,9 +63,9 @@ type MainPanel = 'requests' | 'exceptions';
  *  VendorVault-derived rollup of their own swap it in here instead. */
 type ExtraCard = 'blockedByTrack' | 'awaitingSignature';
 
-/** A full-width row below the main panel — for content too specific to a
- *  single role to fight over the shared second-card slot above. */
-type ExtraRow = 'expiringDocs';
+/** Full-width rows below the main panel, in order — for content too specific
+ *  to a single role to fight over the shared second-card slot above. */
+type ExtraRow = 'expiringDocs' | 'expiringInvitations' | 'ownRequests' | 'platformHealth';
 
 interface RoleOverview {
   dayItems: DayItem[];
@@ -69,7 +73,7 @@ interface RoleOverview {
   stats: Stat[];
   panel: MainPanel;
   extraCard?: ExtraCard;
-  extraRow?: ExtraRow;
+  extraRows?: ExtraRow[];
 }
 
 // Live, record-derived figures — computed once from the shared RECORDS
@@ -176,6 +180,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     ],
     panel: 'exceptions',
     extraCard: 'blockedByTrack',
+    extraRows: ['expiringInvitations', 'ownRequests'],
   },
   it_security: {
     dayItems: [
@@ -278,7 +283,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     ],
     panel: 'exceptions',
     extraCard: 'awaitingSignature',
-    extraRow: 'expiringDocs',
+    extraRows: ['expiringDocs'],
   },
   director: {
     dayItems: [
@@ -339,6 +344,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'System Alerts', value: '0', caption: 'All systems nominal', captionTone: 'success' },
     ],
     panel: 'exceptions',
+    extraRows: ['platformHealth'],
   },
 };
 
@@ -706,21 +712,110 @@ function ExpiringDocsCard() {
   );
 }
 
+/**
+ * Wired to `LIVE_INVITATIONS` (src/data/invitations.ts) — the same
+ * roster-derived dataset Invitations Management's table shows, so this card
+ * can never disagree with the screen it links to. Previously a permanent
+ * empty placeholder with no data behind it at all.
+ */
 function ExpiringInvitationsCard() {
+  const navigate = useNavigate();
   return (
     <Card as="section" className="flex flex-col">
       <div className="p-5 border-b border-border-hairline">
         <h3 className="text-headline-md text-text-near-black">Expiring Invitations</h3>
         <p className="text-metadata text-text-faint mt-1">Supplier invitations awaiting response in the next 7 days.</p>
       </div>
-      <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
-        <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-3">
-          <Icon name="description" className="text-outline text-[24px]" />
+      {LIVE_INVITATIONS.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center mb-3">
+            <Icon name="check_circle" className="text-status-green text-[24px]" />
+          </div>
+          <h4 className="text-body-base font-semibold text-text-near-black mb-1">Nothing expiring this week</h4>
+          <p className="text-metadata text-text-faint max-w-xs">Live invitations appear here as their 7-day window approaches.</p>
         </div>
-        <h4 className="text-body-base font-semibold text-text-near-black mb-1">Nothing to report yet</h4>
-        <p className="text-metadata text-text-faint max-w-xs">
-          Once records start moving through the system, your numbers appear here.
-        </p>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['Sent To', 'Sent', 'Expires'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {LIVE_INVITATIONS.map((inv) => (
+                <tr
+                  key={inv.ref}
+                  onClick={() => navigate('/invitations-management')}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 group-hover:text-primary">{inv.sentTo}</td>
+                  <td className="px-5 py-3 text-text-faint">{inv.sentAt}</td>
+                  <td className={`px-5 py-3 font-semibold ${inv.relativeTone}`}>{inv.relative}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Config drift, integration health and webhook rejections are each already
+ * computed on their own screen (Configuration/Integrations/Webhook Log) but
+ * were never summarized anywhere on Overview — this pulls all three into one
+ * strip, no new data model needed.
+ */
+function PlatformHealthCard() {
+  const navigate = useNavigate();
+  const integrationIssues = INTEGRATIONS.filter((i) => i.status === 'Degraded' || i.status === 'Failing').length;
+  const tiles: { label: string; value: string; caption: string; tone: StatTone; to: string }[] = [
+    {
+      label: 'Integrations',
+      value: `${integrationIssues} / ${INTEGRATIONS.length}`,
+      caption: integrationIssues ? 'degraded or failing' : 'all healthy',
+      tone: integrationIssues ? 'warning' : 'success',
+      to: '/integrations',
+    },
+    {
+      label: 'Webhook Log',
+      value: String(REJECTED_COUNT),
+      caption: 'rejected signatures',
+      tone: REJECTED_COUNT ? 'warning' : 'success',
+      to: '/webhook-log',
+    },
+    {
+      label: 'Configuration',
+      value: String(POLICY_DECISIONS.length),
+      caption: POLICY_DECISIONS.length === 1 ? 'policy tracked' : 'policies tracked',
+      tone: 'faint',
+      to: '/configuration',
+    },
+  ];
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Platform Health</h3>
+        <p className="text-metadata text-text-faint mt-1">Config, integrations and webhook delivery, in one place.</p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border-hairline">
+        {tiles.map((t) => (
+          <button
+            key={t.label}
+            onClick={() => navigate(t.to)}
+            className="p-5 text-left hover:bg-surface-container-lowest transition-colors"
+          >
+            <div className="text-mono-eyebrow text-text-faint uppercase mb-2">{t.label}</div>
+            <div className="tabular-nums text-display-h1 text-text-near-black">{t.value}</div>
+            <div className={`text-metadata mt-1 ${STAT_CAPTION_CLASS[t.tone]}`}>{t.caption}</div>
+          </button>
+        ))}
       </div>
     </Card>
   );
@@ -773,9 +868,27 @@ export default function Overview() {
             </div>
           )}
 
-          {content.extraRow === 'expiringDocs' && (
+          {content.extraRows?.includes('expiringDocs') && (
             <div className="grid grid-cols-1 gap-gutter">
               <ExpiringDocsCard />
+            </div>
+          )}
+
+          {content.extraRows?.includes('expiringInvitations') && (
+            <div className="grid grid-cols-1 gap-gutter">
+              <ExpiringInvitationsCard />
+            </div>
+          )}
+
+          {content.extraRows?.includes('ownRequests') && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+              <MyRequestsCard />
+            </div>
+          )}
+
+          {content.extraRows?.includes('platformHealth') && (
+            <div className="grid grid-cols-1 gap-gutter">
+              <PlatformHealthCard />
             </div>
           )}
 

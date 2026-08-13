@@ -34,8 +34,8 @@ const RECEIPTS: Receipt[] = [
   { received: 'Yesterday, 09:22:11', provider: 'Unknown', event: 'malformed_payload', signature: 'rejected', processed: 'not processed' },
 ];
 
-const TOTAL_ENTRIES = '24,492';
-const REJECTED_COUNT = RECEIPTS.filter((r) => r.signature === 'rejected').length;
+export const TOTAL_ENTRIES = '24,492';
+export const REJECTED_COUNT = RECEIPTS.filter((r) => r.signature === 'rejected').length;
 
 // --- Regions --------------------------------------------------------------
 
