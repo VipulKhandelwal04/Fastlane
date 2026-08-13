@@ -52,14 +52,14 @@ const TICKETS: Ticket[] = [
       {
         author: 'northwind',
         meta: 'Northwind • Oct 24, 2:30 PM',
-        body: "Hi there, apologies for the delay. We had a slight backlog in review. I've checked your GST certificate and everything looks good. It has been verified and your compliance step is now complete — no further action is needed.",
+        body: "Hi there, apologies for the delay. We had a slight backlog in review. I've checked your GST certificate and everything looks good. It has been verified and your IT/Security step is now complete — no further action is needed.",
       },
     ],
   },
   {
     id: 'ISO-14001',
     status: 'With us',
-    category: 'Compliance',
+    category: 'IT/Security',
     title: 'Updated Environmental Certification',
     date: 'Oct 26, 2024',
     messages: [

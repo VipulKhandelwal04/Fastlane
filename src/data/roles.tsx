@@ -15,14 +15,14 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 export type AppRole =
   | 'requestor'
   | 'procurement_head'
-  | 'compliance'
+  | 'it_security'
   | 'finance'
   | 'legal'
   | 'director'
   | 'admin';
 
 /** The review track a role owns on a supplier record (null = owns no single track). */
-export type TrackLabel = 'Compliance' | 'Finance' | 'Legal';
+export type TrackLabel = 'IT/Security' | 'Finance' | 'Legal';
 
 export interface RoleDef {
   id: AppRole;
@@ -43,7 +43,7 @@ export interface RoleDef {
 export const ROLE_ORDER: AppRole[] = [
   'requestor',
   'procurement_head',
-  'compliance',
+  'it_security',
   'finance',
   'legal',
   'director',
@@ -87,13 +87,13 @@ export const ROLE_DEFS: Record<AppRole, RoleDef> = {
     recordTabs: ['Overview', 'Profile & documents', 'Internal notes', 'Support', 'History'],
     track: null,
   },
-  compliance: {
-    id: 'compliance',
-    label: 'Compliance Reviewer',
+  it_security: {
+    id: 'it_security',
+    label: 'IT/Security Approver',
     persona: 'Sarah Jenkins',
     initials: 'SJ',
     icon: 'verified_user',
-    blurb: 'Verifies statutory registration — GSTIN, PAN, incorporation docs.',
+    blurb: 'Verifies statutory registration — GSTIN, PAN, incorporation docs — and signs off on system-integration and data-access risk.',
     nav: [
       'Dashboard',
       'Overview',
@@ -107,7 +107,7 @@ export const ROLE_DEFS: Record<AppRole, RoleDef> = {
       'Name-match Review',
     ],
     recordTabs: ['Overview', 'Profile & documents', 'Verification', 'Reviews', 'Internal notes', 'Evidence', 'History'],
-    track: 'Compliance',
+    track: 'IT/Security',
   },
   finance: {
     id: 'finance',
@@ -116,7 +116,7 @@ export const ROLE_DEFS: Record<AppRole, RoleDef> = {
     initials: 'MC',
     icon: 'account_balance',
     blurb: 'Verifies the supplier bank account before payout is possible.',
-    nav: ['Dashboard', 'Overview', 'Assessments', 'Queue', 'Reviewer Panel', 'Performance', 'Analytics'],
+    nav: ['Dashboard', 'Overview', 'Assessments', 'Queue', 'Reviewer Panel', 'Name-match Review', 'Performance', 'Analytics'],
     recordTabs: ['Overview', 'Profile & documents', 'Verification', 'Reviews', 'Evidence', 'History'],
     track: 'Finance',
   },

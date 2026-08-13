@@ -93,7 +93,7 @@ const STAT_TILES: StatTile[] = [
 ];
 
 const DEPARTMENTS: DeptRow[] = [
-  { department: 'Compliance', open: 145, overdue: 12, overdueTone: 'warning', decided: '892', median: '2.1d' },
+  { department: 'IT/Security', open: 145, overdue: 12, overdueTone: 'warning', decided: '892', median: '2.1d' },
   { department: 'Finance', open: 88, overdue: 34, overdueTone: 'error', decided: '1,204', median: '4.5d' },
   { department: 'Procurement', open: 56, overdue: 0, overdueTone: 'neutral', decided: '430', median: '1.2d' },
 ];

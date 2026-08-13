@@ -19,7 +19,7 @@ export interface SupportTicket {
   category: string; // human label, e.g. "Rate card revision"
   priority: TicketPriority;
   status: TicketStatus;
-  team: string; // routed team, e.g. Sourcing, Compliance, Support
+  team: string; // routed team, e.g. Sourcing, IT/Security, Support
   createdAt: string;
   lastUpdate: string;
 }
@@ -57,9 +57,9 @@ const SEED_TICKETS: SupportTicket[] = [
     category: 'Process question',
     priority: 'medium',
     status: 'open',
-    team: 'Compliance',
+    team: 'IT/Security',
     createdAt: 'Nov 05, 2024',
-    lastUpdate: 'Awaiting a response from Compliance.',
+    lastUpdate: 'Awaiting a response from IT/Security.',
   },
   {
     id: 'TKT-4125',

@@ -60,7 +60,7 @@ const REVIEW_TASKS: ReviewTask[] = [
     scope:
       'Scope: Onboarding of a new facilities supplier operating across the Mumbai and Pune regional offices.',
     aiSummary:
-      'Company and tax details verified. Awaiting secondary sign-off from the Regional Compliance Lead due to cross-border data handling. Documents complete.',
+      'Company and tax details verified. Awaiting secondary sign-off from the Regional IT/Security Lead due to cross-border data handling. Documents complete.',
   },
   {
     ref: 'APP-9001-C',
@@ -73,7 +73,7 @@ const REVIEW_TASKS: ReviewTask[] = [
     scope:
       'Scope: Onboarding a global marketing agency as an approved Northwind supplier.',
     aiSummary:
-      'All onboarding steps complete and consistent across legal name, PAN, and banking. Compliance checks passed. Ready for final approval.',
+      'All onboarding steps complete and consistent across legal name, PAN, and banking. IT/Security checks passed. Ready for final approval.',
   },
 ];
 
@@ -156,7 +156,7 @@ export default function ReviewerPanel() {
         <header className="flex flex-col md:flex-row md:items-end justify-between border-b border-border-hairline pb-6">
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-display-h1-mobile md:text-display-h1 text-text-near-black">Compliance review</h1>
+              <h1 className="text-display-h1-mobile md:text-display-h1 text-text-near-black">IT/Security review</h1>
               <Badge tone="neutral" className="tabular-nums">
                 12 pending
               </Badge>

@@ -118,7 +118,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
         node: (
           <>
             <span className="font-semibold text-text-near-black">3 invitations</span> are awaiting supplier response.{' '}
-            {link('Contoso Heavy Industries')} is mid-onboarding — finance cleared, compliance and legal still open.
+            {link('Contoso Heavy Industries')} is mid-onboarding — finance cleared, IT/Security and legal still open.
           </>
         ),
         source: 'Invitations',
@@ -142,16 +142,16 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     ],
     panel: 'exceptions',
   },
-  compliance: {
+  it_security: {
     dayItems: [
       {
         node: (
           <>
-            <span className="font-semibold text-text-near-black">1 record on your compliance track:</span>{' '}
+            <span className="font-semibold text-text-near-black">1 record on your IT/Security track:</span>{' '}
             {link('Contoso Heavy Industries')} — the incorporation document is awaiting your review.
           </>
         ),
-        source: 'Compliance Queue',
+        source: 'IT/Security Queue',
       },
       {
         node: (
@@ -163,7 +163,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
         source: 'Onboarding Exceptions',
       },
     ],
-    rationale: 'Scoped to the compliance track — statutory registration and document checks.',
+    rationale: 'Scoped to the IT/Security track — statutory registration, document checks, and system-access risk.',
     stats: [
       { label: 'My Queue', value: '5', caption: '3 pending review', captionTone: 'faint' },
       { label: 'Pending Review', value: '3', caption: '1 over SLA', captionTone: 'warning' },
@@ -217,7 +217,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
         node: (
           <>
             <span className="font-semibold text-text-near-black">2 agreements</span> are ready to be drafted for suppliers
-            that cleared compliance.
+            that cleared IT/Security.
           </>
         ),
         source: 'Agreements',
@@ -226,7 +226,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     rationale: 'Scoped to the legal track — vendor agreements and e-signature.',
     stats: [
       { label: 'Out for Signature', value: '1', caption: 'Awaiting supplier', captionTone: 'warning' },
-      { label: 'To Draft', value: '2', caption: 'Compliance cleared', captionTone: 'faint' },
+      { label: 'To Draft', value: '2', caption: 'IT/Security cleared', captionTone: 'faint' },
       { label: 'Signed (7d)', value: '5', caption: 'Completed', captionTone: 'success' },
       { label: 'Expiring Soon', value: '0', caption: 'None', captionTone: 'faint' },
     ],
@@ -238,7 +238,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
         node: (
           <>
             <span className="font-semibold text-text-near-black">0 vendors ready for final approval.</span>{' '}
-            {link('Contoso Heavy Industries')} is 1 track short — compliance and legal still open.
+            {link('Contoso Heavy Industries')} is 1 track short — IT/Security and legal still open.
           </>
         ),
         source: 'Approvals',
