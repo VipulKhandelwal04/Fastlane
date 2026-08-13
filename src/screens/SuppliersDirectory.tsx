@@ -7,6 +7,7 @@ import { Badge, type BadgeTone } from '../components/Badge';
 import { Field } from '../components/Field';
 import { AppShell } from '../components/shells/AppShell';
 import { useOnboarding } from '../data/onboardingProgress';
+import { useRole, canSeeNav } from '../data/roles';
 
 /**
  * Suppliers Directory — data directory / list dashboard.
@@ -199,6 +200,14 @@ function SupplierCard({ supplier }: { supplier: Supplier }) {
 
 export default function SuppliersDirectory() {
   const navigate = useNavigate();
+  const { role } = useRole();
+  // Inviting a supplier is Procurement's job, not every role that can view the
+  // directory — a Requestor could see and raise suppliers here but has no
+  // 'Send Invitation' nav access, so these two invite-flow buttons shouldn't
+  // be a shortcut around that. Reuses the same nav whitelist SideNav checks,
+  // so a role that can't invite here can't invite anywhere.
+  const canInvite = canSeeNav(role, 'Send Invitation');
+
   return (
     <AppShell activeNav="Suppliers">
       <div className="flex-grow p-margin-mobile md:p-margin-desktop space-y-gutter max-w-7xl mx-auto w-full">
@@ -212,14 +221,18 @@ export default function SuppliersDirectory() {
 
           {/* Directory actions — outbound links to the intake/invite flows. */}
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="quiet" size="md" icon="mark_email_read" onClick={() => navigate('/new-invite-confirmation')}>
-              Last invite sent
-            </Button>
+            {canInvite && (
+              <>
+                <Button variant="quiet" size="md" icon="mark_email_read" onClick={() => navigate('/new-invite-confirmation')}>
+                  Last invite sent
+                </Button>
+                <Button variant="primary" size="md" icon="send" onClick={() => navigate('/send-invitation')}>
+                  Send invitation
+                </Button>
+              </>
+            )}
             <Button variant="secondary" size="md" icon="note_add" onClick={() => navigate('/raise-vendor-request')}>
               Raise vendor request
-            </Button>
-            <Button variant="primary" size="md" icon="send" onClick={() => navigate('/send-invitation')}>
-              Send invitation
             </Button>
           </div>
         </header>
