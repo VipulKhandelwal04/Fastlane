@@ -61,7 +61,7 @@ type MainPanel = 'requests' | 'exceptions';
 /** The second card in the 'exceptions' panel — defaults to the (currently
  *  always-empty) Expiring Invitations placeholder. Roles with a live,
  *  VendorVault-derived rollup of their own swap it in here instead. */
-type ExtraCard = 'blockedByTrack' | 'awaitingSignature';
+type ExtraCard = 'blockedByTrack' | 'awaitingSignature' | 'approvalQueue';
 
 /** Full-width rows below the main panel, in order — for content too specific
  *  to a single role to fight over the shared second-card slot above. */
@@ -80,6 +80,15 @@ interface RoleOverview {
 // dataset (src/data/records.ts) so Overview's stats can never drift from what
 // Reviewer Panel and the record detail screen are showing for the same data.
 const AWAITING_SIGNATURE = Object.values(RECORDS).filter((r) => r.agreement.status === 'Awaiting signature');
+
+/** Fully cleared on every track but not yet approved — the Director's actual
+ *  action queue. Adapted from VendorVault's DepartmentOverview "Pending
+ *  tasks" pattern (no matching role in VV to port literally, since a
+ *  supplier there activates the moment all tracks clear with no separate
+ *  human sign-off step). */
+const READY_FOR_APPROVAL = Object.values(RECORDS).filter(
+  (r) => !r.approved && TRACK_ORDER.every((t) => r.tracks[t] === 'approved'),
+);
 
 /** VendorVault's DocsExpiring bucketing (Expired / ≤14 days / ≤60 days),
  *  applied to the one expiring artifact Fastlane's record model has: the
@@ -308,12 +317,18 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
     ],
     rationale: 'Full oversight — you see every track; final approval unlocks when all three clear.',
     stats: [
-      { label: 'Awaiting Approval', value: '1', caption: 'Blocked on tracks', captionTone: 'warning' },
+      {
+        label: 'Awaiting Approval',
+        value: String(READY_FOR_APPROVAL.length),
+        caption: READY_FOR_APPROVAL.length ? 'Ready for your sign-off' : 'None ready yet',
+        captionTone: READY_FOR_APPROVAL.length ? 'warning' : 'faint',
+      },
       { label: 'Approved (30d)', value: '6', caption: 'Vendor IDs issued', captionTone: 'success' },
       { label: 'Exceptions', value: '2', caption: 'May need override', captionTone: 'warning' },
       { label: 'Active Suppliers', value: '28', caption: 'Registry total', captionTone: 'faint' },
     ],
     panel: 'exceptions',
+    extraCard: 'approvalQueue',
   },
   admin: {
     dayItems: [
@@ -639,6 +654,63 @@ function AwaitingSignatureCard() {
   );
 }
 
+/**
+ * The Director's actual action queue — every record fully cleared on all
+ * three tracks but still waiting on final sign-off. Previously the "Awaiting
+ * Approval" stat tile was a hardcoded '1' that flatly contradicted the AI
+ * day summary's own "0 vendors ready for final approval" — both now read
+ * off the same `READY_FOR_APPROVAL` list, so they can't disagree again.
+ */
+function ApprovalQueueCard() {
+  const navigate = useNavigate();
+
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Ready for Final Approval</h3>
+        <p className="text-metadata text-text-faint mt-1">Cleared on every track — waiting on your sign-off.</p>
+      </div>
+      {READY_FOR_APPROVAL.length === 0 ? (
+        <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
+          <Icon name="check_circle" className="text-status-green text-3xl mb-2" />
+          <p className="text-body-base text-text-near-black font-semibold">Nothing awaiting your sign-off</p>
+          <p className="text-metadata text-text-faint mt-1">Suppliers appear here the moment all three tracks clear.</p>
+        </div>
+      ) : (
+        <div className="overflow-x-auto flex-1">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-border-hairline bg-surface-container-low">
+                {['Supplier', 'IT/Security', 'Finance', 'Legal'].map((h) => (
+                  <th key={h} className="px-5 py-3 text-mono-eyebrow text-text-faint uppercase font-semibold">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="text-body-base text-on-surface">
+              {READY_FOR_APPROVAL.map((row) => (
+                <tr
+                  key={row.ref}
+                  onClick={() => navigate(`/record-compliance/${row.ref}`)}
+                  className="border-b border-border-hairline last:border-0 hover:bg-surface-container-lowest transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3 group-hover:text-primary">{row.name}</td>
+                  {TRACK_ORDER.map((t) => (
+                    <td key={t} className="px-5 py-3">
+                      <Badge tone="success">Approved</Badge>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 const EXPIRY_BUCKET_TONE: Record<ExpiryBucket, BadgeTone> = {
   Expired: 'error',
   '≤14 days': 'warning',
@@ -862,6 +934,8 @@ export default function Overview() {
                 <BlockedByTrackCard />
               ) : content.extraCard === 'awaitingSignature' ? (
                 <AwaitingSignatureCard />
+              ) : content.extraCard === 'approvalQueue' ? (
+                <ApprovalQueueCard />
               ) : (
                 <ExpiringInvitationsCard />
               )}
