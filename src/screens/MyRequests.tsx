@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
@@ -105,65 +105,130 @@ function SummaryStat({ label, value, tone }: { label: string; value: number; ton
   );
 }
 
-/** Native date input matching TextField/SelectField's shared chrome — no
- *  DateField component exists yet elsewhere in the app, so this stays local. */
-function DateField({ label, id, ...rest }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
-  const inputId = id ?? label.toLowerCase().replace(/\s+/g, '-');
-  return (
-    <div className="space-y-1">
-      <label htmlFor={inputId} className="block text-body-base text-on-surface">
-        {label}
-      </label>
-      <input
-        id={inputId}
-        type="date"
-        className="w-full text-body-base bg-surface-pure border border-border-hairline rounded-lg px-3.5 py-2.5 text-on-surface transition-colors focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container"
-        {...rest}
-      />
-    </div>
-  );
-}
+type DatePreset = 'lastMonth' | 'last3Months' | 'last6Months' | 'last12Months' | 'custom';
 
-type DatePreset = 'yesterday' | 'last7' | 'last30' | 'custom';
-
-const DATE_PRESETS: { key: DatePreset; label: string }[] = [
-  { key: 'yesterday', label: 'Yesterday' },
-  { key: 'last7', label: 'Last 7 days' },
-  { key: 'last30', label: 'Last 30 days' },
-  { key: 'custom', label: 'Custom range' },
+const DATE_PRESETS: { key: DatePreset; label: string; months?: number }[] = [
+  { key: 'lastMonth', label: 'Last Month', months: 1 },
+  { key: 'last3Months', label: 'Last 3 Months', months: 3 },
+  { key: 'last6Months', label: 'Last 6 Months', months: 6 },
+  { key: 'last12Months', label: 'Last 12 Months', months: 12 },
+  { key: 'custom', label: 'Custom Range' },
 ];
 
-/** Every seed request was raised in Oct/Nov 2024 — anchoring the presets to
- *  the real wall-clock date would make "Last 7 days" etc. match nothing
- *  against this fixed dataset. Anchor to the most recently raised request
- *  instead, so the presets filter against dates that actually exist. */
-const LATEST_RAISED_AT = PRODUCT_REQUESTS.reduce(
-  (latest, r) => (r.raisedAt > latest ? r.raisedAt : latest),
-  PRODUCT_REQUESTS[0].raisedAt,
-);
+const WEEKDAY_LABELS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const MONTH_LABELS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
-function isoDaysBefore(iso: string, days: number): string {
-  const d = new Date(iso);
-  d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
+/** Format a Date as a local (not UTC) 'YYYY-MM-DD' — Date#toISOString
+ *  converts through UTC first, which silently shifts the date near midnight
+ *  for anyone west of UTC. */
+function toIsoLocal(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
 function formatDateDisplay(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+/** [from, to] for "the last N months up to today", as local ISO dates. */
+function presetRange(months: number): [string, string] {
+  const to = new Date();
+  const from = new Date();
+  from.setMonth(from.getMonth() - months);
+  return [toIsoLocal(from), toIsoLocal(to)];
+}
+
+/** 42 cells (6 full weeks) covering `month`, including grayed-out leading/
+ *  trailing days from adjacent months so every row is a complete week. */
+function monthGrid(year: number, month: number): { date: Date; inMonth: boolean }[] {
+  const first = new Date(year, month, 1);
+  const gridStart = new Date(year, month, 1 - first.getDay());
+  return Array.from({ length: 42 }, (_, i) => {
+    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
+    return { date, inMonth: date.getMonth() === month };
+  });
+}
+
+function MonthCalendar({
+  year,
+  month,
+  draftFrom,
+  draftTo,
+  onPick,
+}: {
+  year: number;
+  month: number;
+  draftFrom: string;
+  draftTo: string;
+  onPick: (iso: string) => void;
+}) {
+  return (
+    <div className="flex-1 min-w-0">
+      <div className="text-center text-body-base font-semibold text-on-surface mb-2">
+        {MONTH_LABELS[month]} {year}
+      </div>
+      <div className="grid grid-cols-7 gap-y-1">
+        {WEEKDAY_LABELS.map((w) => (
+          <div key={w} className="text-mono-eyebrow text-text-faint uppercase text-center py-1">
+            {w}
+          </div>
+        ))}
+        {monthGrid(year, month).map(({ date, inMonth }, i) => {
+          const iso = toIsoLocal(date);
+          const inRange = !!draftFrom && !!draftTo && iso >= draftFrom && iso <= draftTo;
+          const isEdge = iso === draftFrom || iso === draftTo;
+          return (
+            <button
+              key={i}
+              type="button"
+              tabIndex={inMonth ? 0 : -1}
+              onClick={() => inMonth && onPick(iso)}
+              className={`text-body-base py-1.5 rounded-full transition-colors tabular-nums ${
+                !inMonth
+                  ? 'text-text-faint cursor-default'
+                  : isEdge
+                    ? 'bg-primary-container text-on-primary font-semibold cursor-pointer'
+                    : inRange
+                      ? 'bg-primary-container/15 text-on-surface cursor-pointer'
+                      : 'text-on-surface hover:bg-surface-container-low cursor-pointer'
+              }`}
+            >
+              {date.getDate()}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 interface DateRangePickerProps {
   preset: DatePreset | null;
   dateFrom: string;
   dateTo: string;
-  onChange: (preset: DatePreset, from: string, to: string) => void;
+  onApply: (preset: DatePreset | null, from: string, to: string) => void;
 }
 
-/** Preset-driven date range picker for "raised on" filtering — Yesterday /
- *  Last 7 days / Last 30 days apply immediately; Custom range reveals two
- *  date inputs and stays open until the stakeholder clicks away. */
-function DateRangePicker({ preset, dateFrom, dateTo, onChange }: DateRangePickerProps) {
+/** Preset + dual-month calendar range picker for "raised on" filtering.
+ *  Selections are staged locally (draftPreset/draftFrom/draftTo) and only
+ *  committed to the parent on Apply — Cancel (or closing without applying)
+ *  discards them, so a half-made custom selection never leaks into the
+ *  active filter. */
+function DateRangePicker({ preset, dateFrom, dateTo, onApply }: DateRangePickerProps) {
   const [open, setOpen] = useState(false);
+  const [draftPreset, setDraftPreset] = useState<DatePreset | null>(preset);
+  const [draftFrom, setDraftFrom] = useState(dateFrom);
+  const [draftTo, setDraftTo] = useState(dateTo);
+  const [viewMonth, setViewMonth] = useState(() => {
+    const anchor = dateFrom ? new Date(dateFrom) : new Date();
+    return new Date(anchor.getFullYear(), anchor.getMonth() - 1, 1);
+  });
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -175,36 +240,57 @@ function DateRangePicker({ preset, dateFrom, dateTo, onChange }: DateRangePicker
     return () => document.removeEventListener('mousedown', onClickOutside);
   }, [open]);
 
-  const applyPreset = (key: DatePreset) => {
-    if (key === 'yesterday') {
-      const d = isoDaysBefore(LATEST_RAISED_AT, 1);
-      onChange('yesterday', d, d);
-      setOpen(false);
-    } else if (key === 'last7') {
-      onChange('last7', isoDaysBefore(LATEST_RAISED_AT, 6), LATEST_RAISED_AT);
-      setOpen(false);
-    } else if (key === 'last30') {
-      onChange('last30', isoDaysBefore(LATEST_RAISED_AT, 29), LATEST_RAISED_AT);
-      setOpen(false);
-    } else {
-      onChange('custom', dateFrom, dateTo);
-      // Custom range stays open — the stakeholder still needs to pick dates.
+  const openPicker = () => {
+    setDraftPreset(preset);
+    setDraftFrom(dateFrom);
+    setDraftTo(dateTo);
+    const anchor = dateFrom ? new Date(dateFrom) : new Date();
+    setViewMonth(new Date(anchor.getFullYear(), anchor.getMonth() - 1, 1));
+    setOpen(true);
+  };
+
+  const pickPreset = (p: (typeof DATE_PRESETS)[number]) => {
+    setDraftPreset(p.key);
+    if (p.months) {
+      const [from, to] = presetRange(p.months);
+      setDraftFrom(from);
+      setDraftTo(to);
+      setViewMonth(new Date(new Date(to).getFullYear(), new Date(to).getMonth() - 1, 1));
     }
   };
 
-  const label =
-    preset === 'custom'
-      ? dateFrom && dateTo
-        ? `${formatDateDisplay(dateFrom)} – ${formatDateDisplay(dateTo)}`
-        : 'Custom range'
-      : (DATE_PRESETS.find((p) => p.key === preset)?.label ?? 'Raised date');
+  const pickDay = (iso: string) => {
+    setDraftPreset('custom');
+    if (!draftFrom || (draftFrom && draftTo)) {
+      setDraftFrom(iso);
+      setDraftTo('');
+    } else if (iso < draftFrom) {
+      setDraftTo(draftFrom);
+      setDraftFrom(iso);
+    } else {
+      setDraftTo(iso);
+    }
+  };
+
+  const apply = () => {
+    onApply(draftPreset, draftFrom, draftTo);
+    setOpen(false);
+  };
+
+  const cancel = () => setOpen(false);
+
+  const label = preset === 'custom' && dateFrom && dateTo
+    ? `${formatDateDisplay(dateFrom)} – ${formatDateDisplay(dateTo)}`
+    : (DATE_PRESETS.find((p) => p.key === preset)?.label ?? 'Raised date');
+
+  const rightMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
 
   return (
     <div className="relative" ref={containerRef}>
       <label className="block text-body-base text-on-surface mb-1">Raised date</label>
       <button
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => (open ? setOpen(false) : openPicker())}
         className="w-full flex items-center justify-between gap-2 text-body-base bg-surface-pure border border-border-hairline rounded-lg px-3.5 py-2.5 text-left transition-colors focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container"
       >
         <span className={`flex items-center gap-2 truncate ${preset ? 'text-on-surface' : 'text-text-faint'}`}>
@@ -215,15 +301,15 @@ function DateRangePicker({ preset, dateFrom, dateTo, onChange }: DateRangePicker
       </button>
 
       {open && (
-        <div className="absolute z-10 mt-2 w-72 bg-surface-pure border border-border-hairline rounded-xl shadow-card p-2">
-          <div className="flex flex-col">
+        <div className="absolute z-10 mt-2 right-0 flex bg-surface-pure border border-border-hairline rounded-xl shadow-card overflow-hidden w-[min(90vw,700px)]">
+          <div className="w-40 shrink-0 border-r border-border-hairline p-2 flex flex-col">
             {DATE_PRESETS.map((p) => (
               <button
                 key={p.key}
                 type="button"
-                onClick={() => applyPreset(p.key)}
-                className={`text-left px-3 py-2 rounded-lg text-body-base transition-colors ${
-                  preset === p.key
+                onClick={() => pickPreset(p)}
+                className={`text-left px-3 py-2.5 rounded-lg text-body-base transition-colors ${
+                  draftPreset === p.key
                     ? 'bg-primary-container text-on-primary font-semibold'
                     : 'text-on-surface hover:bg-surface-container-low'
                 }`}
@@ -232,12 +318,58 @@ function DateRangePicker({ preset, dateFrom, dateTo, onChange }: DateRangePicker
               </button>
             ))}
           </div>
-          {preset === 'custom' && (
-            <div className="grid grid-cols-2 gap-2 p-2 pt-3 border-t border-border-hairline mt-2">
-              <DateField label="From" value={dateFrom} onChange={(e) => onChange('custom', e.target.value, dateTo)} />
-              <DateField label="To" value={dateTo} onChange={(e) => onChange('custom', dateFrom, e.target.value)} />
+
+          <div className="flex-1 min-w-0 flex flex-col">
+            <div className="p-4 flex-1">
+              <div className="flex items-center justify-between mb-2">
+                <button
+                  type="button"
+                  aria-label="Previous month"
+                  onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
+                  className="p-1 rounded-lg hover:bg-surface-container-low text-on-surface-variant"
+                >
+                  <Icon name="chevron_left" className="text-[20px]" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next month"
+                  onClick={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
+                  className="p-1 rounded-lg hover:bg-surface-container-low text-on-surface-variant"
+                >
+                  <Icon name="chevron_right" className="text-[20px]" />
+                </button>
+              </div>
+              <div className="flex gap-6">
+                <MonthCalendar
+                  year={viewMonth.getFullYear()}
+                  month={viewMonth.getMonth()}
+                  draftFrom={draftFrom}
+                  draftTo={draftTo}
+                  onPick={pickDay}
+                />
+                <MonthCalendar
+                  year={rightMonth.getFullYear()}
+                  month={rightMonth.getMonth()}
+                  draftFrom={draftFrom}
+                  draftTo={draftTo}
+                  onPick={pickDay}
+                />
+              </div>
             </div>
-          )}
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border-hairline">
+              <span className="text-metadata text-text-faint tabular-nums">
+                {draftFrom && draftTo ? `${draftFrom} - ${draftTo}` : 'Pick a start and end date'}
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button variant="secondary" size="sm" onClick={cancel}>
+                  Cancel
+                </Button>
+                <Button variant="primary" size="sm" onClick={apply} disabled={!draftFrom || !draftTo}>
+                  Apply
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -336,7 +468,7 @@ export default function MyRequests() {
                 preset={datePreset}
                 dateFrom={dateFrom}
                 dateTo={dateTo}
-                onChange={(preset, from, to) => {
+                onApply={(preset, from, to) => {
                   setDatePreset(preset);
                   setDateFrom(from);
                   setDateTo(to);
