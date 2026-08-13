@@ -65,7 +65,7 @@ type ExtraCard = 'blockedByTrack' | 'awaitingSignature' | 'approvalQueue';
 
 /** Full-width rows below the main panel, in order — for content too specific
  *  to a single role to fight over the shared second-card slot above. */
-type ExtraRow = 'expiringDocs' | 'expiringInvitations' | 'ownRequests' | 'platformHealth';
+type ExtraRow = 'expiringDocs' | 'expiringInvitations' | 'ownRequests' | 'platformHealth' | 'workflowHealth';
 
 interface RoleOverview {
   dayItems: DayItem[];
@@ -396,7 +396,7 @@ const OVERVIEW_BY_ROLE: Record<AppRole, RoleOverview> = {
       { label: 'System Alerts', value: '0', caption: 'All systems nominal', captionTone: 'success' },
     ],
     panel: 'exceptions',
-    extraRows: ['platformHealth'],
+    extraRows: ['platformHealth', 'workflowHealth'],
   },
 };
 
@@ -576,13 +576,17 @@ const TRACK_STATE_LABEL: Record<TrackState, string> = {
  * Ported from VendorVault's CommandCenter pipeline strip + DepartmentOverview's
  * live blocked/stalled counts: which track is holding up which supplier, at a
  * glance, instead of Procurement having to open each record to find out.
- * Scoped to Fastlane's three-track model (org-wide — the record dataset has no
- * per-inviter attribution to narrow this to "suppliers you personally invited").
+ * Scoped to suppliers the signed-in Procurement stakeholder personally
+ * invited (`record.invitedBy`) — not the whole org's pipeline. A record
+ * invited by someone else on the team (e.g. Kabir Desai's GlobeTrek) doesn't
+ * show up on Anita's board, the same way it wouldn't land in her inbox.
  */
 function BlockedByTrackCard() {
   const navigate = useNavigate();
+  const { role } = useRole();
+  const myPersona = ROLE_DEFS[role].persona;
   const rows = Object.values(RECORDS)
-    .filter((r) => !r.approved)
+    .filter((r) => !r.approved && r.invitedBy === myPersona)
     .map((r) => {
       const blockingTrack = r.blocker?.team ?? TRACK_ORDER.find((t) => r.tracks[t] !== 'approved') ?? null;
       return { ref: r.ref, name: r.name, track: blockingTrack, state: blockingTrack ? r.tracks[blockingTrack] : 'approved' as TrackState };
@@ -592,7 +596,7 @@ function BlockedByTrackCard() {
     <Card as="section" className="flex flex-col">
       <div className="p-5 border-b border-border-hairline">
         <h3 className="text-headline-md text-text-near-black">Blocked by Track</h3>
-        <p className="text-metadata text-text-faint mt-1">Which track is holding up each supplier still in review.</p>
+        <p className="text-metadata text-text-faint mt-1">Which track is holding up suppliers you invited, still in review.</p>
       </div>
       {rows.length === 0 ? (
         <div className="p-8 flex-1 flex flex-col items-center justify-center text-center">
@@ -925,6 +929,66 @@ function PlatformHealthCard() {
   );
 }
 
+/**
+ * VendorVault's Insights screen computes real percentages (% blocked, % SLA
+ * breach, % stalled) instead of flat counts — the item the audit flagged as
+ * "not started." Each tile names its own denominator (`n of 5`) rather than
+ * a bare percentage, the same rule `PlatformHealthCard` above already
+ * follows: no number gets claimed without the count behind it visible next
+ * to it.
+ */
+const BLOCKED_RECORDS = Object.values(RECORDS).filter((r) => r.blocker);
+const NOT_STARTED_RECORDS = Object.values(RECORDS).filter((r) => TRACK_ORDER.every((t) => r.tracks[t] === 'pending'));
+
+function WorkflowHealthCard() {
+  const navigate = useNavigate();
+  const total = Object.values(RECORDS).length;
+  const tiles: { label: string; n: number; caption: string; tone: StatTone; to: string }[] = [
+    {
+      label: 'Blocked',
+      n: BLOCKED_RECORDS.length,
+      caption: `${BLOCKED_RECORDS.length} of ${total} (${Math.round((BLOCKED_RECORDS.length / total) * 100)}%) escalated`,
+      tone: BLOCKED_RECORDS.length ? 'warning' : 'success',
+      to: '/escalations',
+    },
+    {
+      label: 'Not started',
+      n: NOT_STARTED_RECORDS.length,
+      caption: `${NOT_STARTED_RECORDS.length} of ${total} (${Math.round((NOT_STARTED_RECORDS.length / total) * 100)}%) review not opened`,
+      tone: 'faint',
+      to: '/suppliers',
+    },
+    {
+      label: 'Ready for approval',
+      n: READY_FOR_APPROVAL.length,
+      caption: `${READY_FOR_APPROVAL.length} of ${total} (${Math.round((READY_FOR_APPROVAL.length / total) * 100)}%) all tracks cleared`,
+      tone: READY_FOR_APPROVAL.length ? 'warning' : 'success',
+      to: '/suppliers',
+    },
+  ];
+  return (
+    <Card as="section" className="flex flex-col">
+      <div className="p-5 border-b border-border-hairline">
+        <h3 className="text-headline-md text-text-near-black">Workflow Health</h3>
+        <p className="text-metadata text-text-faint mt-1">Computed from the live record set, not a flat count — every percentage shows its denominator.</p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border-hairline">
+        {tiles.map((t) => (
+          <button
+            key={t.label}
+            onClick={() => navigate(t.to)}
+            className="p-5 text-left hover:bg-surface-container-lowest transition-colors"
+          >
+            <div className="text-mono-eyebrow text-text-faint uppercase mb-2">{t.label}</div>
+            <div className="tabular-nums text-display-h1 text-text-near-black">{t.n}</div>
+            <div className={`text-metadata mt-1 ${STAT_CAPTION_CLASS[t.tone]}`}>{t.caption}</div>
+          </button>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 // --- Screen ---------------------------------------------------------------
 
 export default function Overview() {
@@ -995,6 +1059,12 @@ export default function Overview() {
           {content.extraRows?.includes('platformHealth') && (
             <div className="grid grid-cols-1 gap-gutter">
               <PlatformHealthCard />
+            </div>
+          )}
+
+          {content.extraRows?.includes('workflowHealth') && (
+            <div className="grid grid-cols-1 gap-gutter">
+              <WorkflowHealthCard />
             </div>
           )}
 

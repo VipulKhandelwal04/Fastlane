@@ -8,7 +8,7 @@ import { TextAreaField } from '../components/TextAreaField';
 import { Icon } from '../components/Icon';
 import { AppShell } from '../components/shells/AppShell';
 import { useRole, ROLE_DEFS, type AppRole } from '../data/roles';
-import { RECORDS, securityDoc, securityDocSummary, type RecordData, type TrackLabel } from '../data/records';
+import { queueForRole, securityDoc, securityDocSummary, type RecordData, type TrackLabel } from '../data/records';
 
 /**
  * Reviewer Panel — a reviewer's decision workspace.
@@ -16,27 +16,9 @@ import { RECORDS, securityDoc, securityDocSummary, type RecordData, type TrackLa
  * fields on each card, and the action set are all derived from the signed-in
  * role's own track, so Finance never sees GSTIN cards and Legal never sees a
  * "Regional IT/Security Lead" sign-off. Queue and record data are shared with
- * Overview and the record detail screen (src/data/records.ts) — no separate
- * mock dataset to drift out of sync.
+ * Overview, the Queue screen and the record detail screen (src/data/records.ts)
+ * — no separate mock dataset to drift out of sync.
  */
-
-// --- Queue: which records are actionable for this role right now ----------
-
-/** A track is only "actionable" once work has actually started on it — a
- *  'pending' track (not yet opened, or blocked upstream on another track)
- *  has nothing yet for its owner to decide. */
-const ACTIONABLE_STATES = ['in_review', 'stalled'] as const;
-
-function queueForRole(role: AppRole): RecordData[] {
-  const track = ROLE_DEFS[role].track;
-  const records = Object.values(RECORDS);
-  if (!track) {
-    // No single track (e.g. Director) — full-oversight view: anything not yet
-    // fully approved.
-    return records.filter((r) => !r.approved);
-  }
-  return records.filter((r) => (ACTIONABLE_STATES as readonly string[]).includes(r.tracks[track]));
-}
 
 // --- Per-role card content --------------------------------------------------
 
