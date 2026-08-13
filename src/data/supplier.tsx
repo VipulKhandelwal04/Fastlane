@@ -57,7 +57,7 @@ export const SUPPLIER_ACCOUNTS: SupplierAccount[] = [
     email: 'admin@asterchem.co.in',
     initials: 'AC',
     applicationRef: 'APP-2024-08972',
-    submittedOn: 'Jul 31, 2026',
+    submittedOn: 'Aug 02, 2026',
     state: 'in_review',
     stageIndex: 1, // submission done — now in Verification & Compliance
     vendorId: null,
@@ -76,7 +76,7 @@ export const SUPPLIER_ACCOUNTS: SupplierAccount[] = [
     email: 'procurement@contoso-heavy.co.in',
     initials: 'CH',
     applicationRef: 'APP-2024-08924',
-    submittedOn: 'Apr 15, 2026',
+    submittedOn: 'Jul 15, 2026',
     state: 'action_needed',
     stageIndex: 1, // Verification & Compliance — a document re-upload was requested
     vendorId: null,
@@ -95,7 +95,7 @@ export const SUPPLIER_ACCOUNTS: SupplierAccount[] = [
     email: 'admin@globetrek.co.in',
     initials: 'GL',
     applicationRef: 'APP-2024-08841',
-    submittedOn: 'Jun 09, 2026',
+    submittedOn: 'Jul 27, 2026',
     state: 'in_review',
     stageIndex: 2, // Contract Review — reviews cleared, agreement awaiting signature
     vendorId: null,

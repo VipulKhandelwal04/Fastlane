@@ -36,7 +36,7 @@ const SEED_TICKETS: SupportTicket[] = [
     priority: 'high',
     status: 'in_progress',
     team: 'Sourcing',
-    createdAt: 'Jun 13, 2026',
+    createdAt: 'Jul 31, 2026',
     lastUpdate: 'Sourcing is reviewing the proposed rate.',
   },
   {
@@ -47,7 +47,7 @@ const SEED_TICKETS: SupportTicket[] = [
     priority: 'low',
     status: 'resolved',
     team: 'Support',
-    createdAt: 'Jun 10, 2026',
+    createdAt: 'Jul 28, 2026',
     lastUpdate: 'Resolved — use the branch IFSC printed on your cheque.',
   },
   {
@@ -58,7 +58,7 @@ const SEED_TICKETS: SupportTicket[] = [
     priority: 'medium',
     status: 'open',
     team: 'IT/Security',
-    createdAt: 'Apr 27, 2026',
+    createdAt: 'Jul 27, 2026',
     lastUpdate: 'Awaiting a response from IT/Security.',
   },
   {
@@ -69,7 +69,7 @@ const SEED_TICKETS: SupportTicket[] = [
     priority: 'medium',
     status: 'resolved',
     team: 'Support',
-    createdAt: 'Jul 31, 2026',
+    createdAt: 'Aug 02, 2026',
     lastUpdate: 'Resolved — GSTIN reformatted and the fetch succeeded.',
   },
   {
