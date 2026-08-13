@@ -49,6 +49,11 @@ export interface ProductRequest {
    *  place of "View record" so the disabled state explains itself instead of
    *  looking like a broken link. */
   recordUnavailableReason?: string;
+  /** Set when this request re-raises the same sourcing need after an earlier
+   *  invitation on it fell through (declined/expired). Points at that original
+   *  request's ref; shown as a subtext line linking the two so the history
+   *  reads as "re-sourced", not as an unrelated duplicate. */
+  parentRef?: string;
 }
 
 /** Whole days between two ISO dates (b − a). */
@@ -80,7 +85,7 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     raisedAt: '2024-10-24',
     stageIndex: 3, // in supplier onboarding
     stageDates: ['Oct 24, 2024 · 09:00', 'Oct 24, 2024 · 11:20', 'Oct 24, 2024 · 15:40', 'Oct 25, 2024 · 09:10', null],
-    status: 'In onboarding',
+    status: 'Onboarding in Progress',
     statusTone: 'warning',
     handledBy: 'Sarah Jenkins · IT/Security',
     vendorId: null,
@@ -152,7 +157,7 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     raisedAt: '2024-11-01',
     stageIndex: 3, // in supplier onboarding — application submitted Nov 08, now under review
     stageDates: ['Nov 01, 2024 · 10:00', 'Nov 01, 2024 · 15:40', 'Nov 04, 2024 · 09:00', 'Nov 08, 2024 · 09:00', null],
-    status: 'In onboarding',
+    status: 'Onboarding in Progress',
     statusTone: 'warning',
     handledBy: 'Sarah Jenkins · IT/Security',
     vendorId: null,
@@ -168,7 +173,7 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     raisedAt: '2024-10-28',
     stageIndex: 3, // in supplier onboarding — application submitted Nov 02, now under review
     stageDates: ['Oct 28, 2024 · 11:00', 'Oct 28, 2024 · 16:10', 'Oct 30, 2024 · 09:30', 'Nov 02, 2024 · 09:00', null],
-    status: 'In onboarding',
+    status: 'Onboarding in Progress',
     statusTone: 'warning',
     handledBy: 'Sarah Jenkins · IT/Security',
     vendorId: null,
@@ -182,14 +187,13 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     budget: '₹35 L',
     raisedOn: 'Nov 04, 2024',
     raisedAt: '2024-11-04',
-    stageIndex: 2, // invitation sent — supplier started onboarding but hasn't submitted yet
-    stageDates: ['Nov 04, 2024 · 09:30', 'Nov 04, 2024 · 14:00', 'Nov 05, 2024 · 10:00', null, null],
-    status: 'Onboarding in progress',
-    statusTone: 'info',
+    stageIndex: 3, // supplier picked up the invitation and is mid-onboarding, application not yet submitted
+    stageDates: ['Nov 04, 2024 · 09:30', 'Nov 04, 2024 · 14:00', 'Nov 04, 2024 · 09:30', 'Nov 05, 2024 · 10:00', null],
+    status: 'Onboarding in Progress',
+    statusTone: 'warning',
     handledBy: 'Meridian Foods (supplier)',
     vendorId: null,
-    recordRef: null,
-    recordUnavailableReason: 'Supplier onboarding in progress',
+    recordRef: 'APP-2024-08990',
   },
   {
     ref: 'PR-8993',
@@ -224,6 +228,45 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     vendorId: null,
     recordRef: null,
     recordUnavailableReason: 'Invitation expired — no record was created',
+  },
+  // --- Re-raised by Sourcing after the invitation above fell through. Same
+  // need, a fresh attempt at a supplier — linked back via parentRef rather
+  // than replacing the original, so the decline/expiry stays on record.
+  {
+    ref: 'PR-9012',
+    product: 'Automotive spare parts — replacement inventory',
+    category: 'Automotive',
+    preferredVendor: 'Not specified',
+    budget: '₹28 L',
+    raisedOn: 'Nov 02, 2024',
+    raisedAt: '2024-11-02',
+    stageIndex: 1, // picked by sourcing — re-sourcing an alternate supplier
+    stageDates: ['Nov 02, 2024 · 09:00', 'Nov 02, 2024 · 13:30', null, null, null],
+    status: 'With Sourcing',
+    statusTone: 'info',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Awaiting supplier invite',
+    parentRef: 'PR-8993',
+  },
+  {
+    ref: 'PR-9013',
+    product: 'Freight forwarding — expedited domestic routes',
+    category: 'Freight & Logistics',
+    preferredVendor: 'Not specified',
+    budget: '₹45 L',
+    raisedOn: 'Oct 23, 2024',
+    raisedAt: '2024-10-23',
+    stageIndex: 1, // picked by sourcing — re-sourcing an alternate supplier
+    stageDates: ['Oct 23, 2024 · 09:00', 'Oct 23, 2024 · 12:15', null, null, null],
+    status: 'With Sourcing',
+    statusTone: 'info',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Awaiting supplier invite',
+    parentRef: 'PR-8994',
   },
 ] satisfies ProductRequest[])
   // Newest raised request first.

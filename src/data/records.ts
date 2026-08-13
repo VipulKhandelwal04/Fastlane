@@ -660,11 +660,98 @@ const ASTER: RecordData = {
     'Aster Chemicals is a chemicals & materials supplier under review. Finance has approved the bank account with no exceptions. IT/Security has verified GSTIN, PAN and legal name and is completing manual review of the incorporation document — nothing flagged so far. Legal has not opened yet, pending IT/Security sign-off.',
 };
 
+const MERIDIAN: RecordData = {
+  ref: 'APP-2024-08990',
+  name: 'Meridian Foods',
+  legalName: 'Meridian Foods Private Limited',
+  status: 'Onboarding',
+  statusTone: 'warning',
+  approved: false,
+  vendorId: null,
+  gstin: '27AABCM4567P1Z3',
+  pan: 'AABCM4567P',
+  category: 'Food & Beverage',
+  turnoverBand: 'Small (<₹50 Cr)',
+  raisedOn: 'Nov 04, 2024',
+  onboarding: { label: 'In onboarding', value: '5 days' },
+  reviewer: { name: 'Sarah Jenkins', avatar: REVIEWER_AVATAR },
+  tracks: { 'IT/Security': 'pending', Finance: 'pending', Legal: 'pending' },
+  agreement: {
+    status: 'Not sent',
+    version: '—',
+    signatory: '—',
+  },
+  identityMatch: '—',
+  bankFields: [
+    { label: 'Bank Name', value: 'Not added yet' },
+    { label: 'Account Holder', value: 'Not added yet' },
+  ],
+  documents: [
+    { type: 'GST Certificate', icon: 'description', uploaded: 'Not yet uploaded', status: 'In Review' },
+    { type: 'PAN Card', icon: 'badge', uploaded: 'Not yet uploaded', status: 'In Review' },
+    { type: 'Incorporation Documents', icon: 'corporate_fare', uploaded: 'Not yet uploaded', status: 'In Review' },
+  ],
+  verificationChecks: [
+    { label: 'GSTIN registration', method: 'GST Network lookup', status: 'Pending', checkedAt: '—' },
+    { label: 'PAN', method: 'Derived from GSTIN', status: 'Pending', checkedAt: '—' },
+    { label: 'Bank account', method: 'Account name-match (NPCI)', status: 'Pending', checkedAt: '—' },
+  ],
+  reviewNotes: [
+    {
+      team: 'IT/Security',
+      reviewer: 'Unassigned',
+      decision: 'Pending',
+      note: 'Review not yet opened — awaiting the supplier to finish and submit their onboarding application.',
+      at: '—',
+    },
+    {
+      team: 'Finance',
+      reviewer: 'Unassigned',
+      decision: 'Pending',
+      note: 'Review not yet opened — awaiting the supplier to finish and submit their onboarding application.',
+      at: '—',
+    },
+    {
+      team: 'Legal',
+      reviewer: 'Unassigned',
+      decision: 'Pending',
+      note: 'Review not yet opened — awaiting the supplier to finish and submit their onboarding application.',
+      at: '—',
+    },
+  ],
+  messages: [],
+  supportTickets: [],
+  evidence: [
+    { label: 'Company details step', kind: 'Onboarding step completed', source: 'Supplier', date: 'Nov 05', icon: 'domain' },
+    { label: 'Rate card step', kind: 'Onboarding step completed', source: 'Supplier', date: 'Nov 05', icon: 'request_quote' },
+  ],
+  history: [
+    { at: 'Nov 05, 2024 · 10:00 AM', actor: 'Meridian Foods', event: 'Completed the rate card step' },
+    { at: 'Nov 05, 2024 · 9:15 AM', actor: 'Meridian Foods', event: 'Completed the company details step' },
+    { at: 'Nov 04, 2024 · 9:30 AM', actor: 'Meridian Foods', event: 'Accepted the invitation and started onboarding' },
+    { at: 'Nov 04, 2024 · 9:00 AM', actor: 'Anita Rao', event: 'Invitation sent to Meridian Foods' },
+  ],
+  timeline: [
+    { time: 'Nov 05, 2024 · 10:00 AM', text: 'Completed the rate card step', current: true },
+    { time: 'Nov 05, 2024 · 9:15 AM', text: 'Completed the company details step' },
+    { time: 'Nov 04, 2024 · 9:30 AM', text: 'Accepted the invitation and started onboarding' },
+  ],
+  overviewKpis: [
+    { label: 'Current stage', value: 'Onboarding' },
+    { label: 'Review tracks', value: 'Not started' },
+    { label: 'Identity match', value: '—' },
+    { label: 'Days in onboarding', value: '5' },
+  ],
+  aiSummary:
+    'Meridian Foods is mid-way through onboarding registration — company details and the rate card are done, but the application hasn’t been submitted yet. No review track has opened: IT/Security, finance and legal all start once the supplier submits their statutory documents.',
+};
+
 export const RECORDS: Record<string, RecordData> = {
   [CONTOSO.ref]: CONTOSO,
   [TECHNOVA.ref]: TECHNOVA,
   [GLOBETREK.ref]: GLOBETREK,
   [ASTER.ref]: ASTER,
+  [MERIDIAN.ref]: MERIDIAN,
 };
 
 export const DEFAULT_RECORD = CONTOSO;

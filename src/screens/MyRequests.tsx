@@ -16,6 +16,11 @@ function RequestCard({ request }: { request: ProductRequest }) {
   const currentStage = REQUEST_STAGES[request.stageIndex];
   const canOpenRecord = request.recordRef !== null;
   const vid = vendorIdDays(request);
+  // A declined/expired invitation is a dead end, not a stage in flight — show
+  // its actual status instead of the generic "Invited" the stage index would
+  // otherwise imply, and stop implying a Vendor ID is still coming.
+  const isDeadEnd = request.statusTone === 'error';
+  const parent = request.parentRef ? PRODUCT_REQUESTS.find((r) => r.ref === request.parentRef) : undefined;
 
   return (
     <Card as="section" className="p-6 h-full flex flex-col">
@@ -44,18 +49,27 @@ function RequestCard({ request }: { request: ProductRequest }) {
         {request.category} · Preferred: {request.preferredVendor}
       </p>
       <p className="text-metadata text-text-faint">Raised {request.raisedOn}</p>
+      {parent && (
+        <p className="text-metadata text-text-faint mt-1">
+          Re-raised from <span className="font-semibold">{parent.ref}</span> — {parent.status.toLowerCase()}
+        </p>
+      )}
 
       <div className="flex-1" />
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-surface-container-low px-4 py-3">
           <div className="text-mono-eyebrow text-text-faint uppercase">Current status</div>
-          <div className="text-headline-md text-status-green mt-0.5">{currentStage.shortLabel}</div>
+          <div className={`text-headline-md mt-0.5 ${isDeadEnd ? 'text-status-red' : 'text-status-green'}`}>
+            {isDeadEnd ? request.status : currentStage.shortLabel}
+          </div>
         </div>
         <div className="rounded-2xl border border-dashed border-border-strong px-4 py-3 flex items-center justify-between gap-2">
           <span className="text-body-base text-on-surface-variant">Vendor ID</span>
           {request.vendorId ? (
             <span className="tabular-nums text-tabular-mono font-semibold text-status-green">{request.vendorId}</span>
+          ) : isDeadEnd ? (
+            <span className="text-body-base font-semibold text-text-faint">—</span>
           ) : (
             <span className="text-body-base font-semibold text-status-amber">Awaiting</span>
           )}
