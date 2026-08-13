@@ -64,9 +64,15 @@ function RequestCard({ request }: { request: ProductRequest }) {
 
       <button
         onClick={() => canOpenRecord && navigate(`/record-compliance/${request.recordRef}`)}
-        className="mt-3 w-full rounded-2xl bg-primary-container text-on-primary font-semibold py-4 hover:bg-primary transition-colors"
+        disabled={!canOpenRecord}
+        title={canOpenRecord ? undefined : 'No onboarding record yet — this request hasn’t been invited for onboarding.'}
+        className={`mt-3 w-full rounded-2xl font-semibold py-4 transition-colors ${
+          canOpenRecord
+            ? 'bg-primary-container text-on-primary hover:bg-primary cursor-pointer'
+            : 'bg-surface-container-low text-text-faint cursor-not-allowed'
+        }`}
       >
-        View record
+        {canOpenRecord ? 'View record' : 'No record yet'}
       </button>
     </Card>
   );
