@@ -123,7 +123,7 @@ const SEED_REUPLOAD: ReuploadRequest = {
   docId: 'incorporation',
   team: 'IT/Security',
   reason: 'The registered address on the incorporation certificate does not match your GST record.',
-  at: 'Nov 05, 2024 · 11:15',
+  at: 'Jul 27, 2026 · 11:15',
 };
 
 // GlobeTrek has reached Final Decision — Legal has sent the vendor agreement and
@@ -132,7 +132,7 @@ const SEED_CONTRACT: ContractRecord = {
   ref: 'APP-2024-08841',
   status: 'awaiting_signature',
   sentBy: 'Legal · Rahul Menon',
-  sentAt: 'Nov 07, 2024 · 16:20',
+  sentAt: 'Aug 01, 2026 · 16:20',
 };
 
 function load(): ProgressState {

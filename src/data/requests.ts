@@ -44,6 +44,16 @@ export interface ProductRequest {
   vendorId: string | null;
   /** Application ref of the resulting onboarding record, once one exists. */
   recordRef: string | null;
+  /** Only set when recordRef is null — why there's nothing to view yet (or,
+   *  for a declined/expired invitation, why there never will be). Shown in
+   *  place of "View record" so the disabled state explains itself instead of
+   *  looking like a broken link. */
+  recordUnavailableReason?: string;
+  /** Set when this request re-raises the same sourcing need after an earlier
+   *  invitation on it fell through (declined/expired). Points at that original
+   *  request's ref; shown as a subtext line linking the two so the history
+   *  reads as "re-sourced", not as an unrelated duplicate. */
+  parentRef?: string;
 }
 
 /** Whole days between two ISO dates (b − a). */
@@ -71,11 +81,11 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     category: 'Industrial & Manufacturing',
     preferredVendor: 'Contoso Heavy Industries',
     budget: '₹2.5 Cr',
-    raisedOn: 'Oct 24, 2024',
-    raisedAt: '2024-10-24',
+    raisedOn: 'Jul 15, 2026',
+    raisedAt: '2026-07-15',
     stageIndex: 3, // in supplier onboarding
-    stageDates: ['Oct 24, 2024 · 09:00', 'Oct 24, 2024 · 11:20', 'Oct 24, 2024 · 15:40', 'Oct 25, 2024 · 09:10', null],
-    status: 'In onboarding',
+    stageDates: ['Jul 15, 2026 · 09:00', 'Jul 15, 2026 · 11:20', 'Jul 15, 2026 · 15:40', 'Jul 16, 2026 · 09:10', null],
+    status: 'Onboarding in Progress',
     statusTone: 'warning',
     handledBy: 'Sarah Jenkins · IT/Security',
     vendorId: null,
@@ -87,11 +97,11 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     category: 'IT & Hardware',
     preferredVendor: 'TechNova Solutions',
     budget: '₹1.8 Cr',
-    raisedOn: 'Oct 15, 2024',
-    raisedAt: '2024-10-15',
-    approvedAt: '2024-10-24',
+    raisedOn: 'Sep 07, 2025',
+    raisedAt: '2025-09-07',
+    approvedAt: '2025-09-16',
     stageIndex: 4, // approved
-    stageDates: ['Oct 15, 2024 · 10:00', 'Oct 15, 2024 · 13:15', 'Oct 16, 2024 · 09:30', 'Oct 16, 2024 · 14:00', 'Oct 24, 2024 · 09:30'],
+    stageDates: ['Sep 07, 2025 · 10:00', 'Sep 07, 2025 · 13:15', 'Sep 08, 2025 · 09:30', 'Sep 08, 2025 · 14:00', 'Sep 16, 2025 · 09:30'],
     complete: true,
     status: 'Approved',
     statusTone: 'success',
@@ -105,15 +115,16 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     category: 'Facilities',
     preferredVendor: 'Not specified',
     budget: '₹40 L',
-    raisedOn: 'Nov 06, 2024',
-    raisedAt: '2024-11-06',
+    raisedOn: 'Aug 11, 2026',
+    raisedAt: '2026-08-11',
     stageIndex: 1, // picked by sourcing, not yet invited
-    stageDates: ['Nov 06, 2024 · 14:30', 'Nov 07, 2024 · 10:05', null, null, null],
+    stageDates: ['Aug 11, 2026 · 14:30', 'Aug 12, 2026 · 10:05', null, null, null],
     status: 'With Sourcing',
     statusTone: 'info',
     handledBy: 'Anita Rao · Procurement',
     vendorId: null,
     recordRef: null,
+    recordUnavailableReason: 'Awaiting supplier invite',
   },
   {
     ref: 'PR-8963',
@@ -121,15 +132,141 @@ export const PRODUCT_REQUESTS: ProductRequest[] = ([
     category: 'Professional Services',
     preferredVendor: 'Not specified',
     budget: '₹65 L',
-    raisedOn: 'Nov 08, 2024',
-    raisedAt: '2024-11-08',
+    raisedOn: 'Aug 13, 2026',
+    raisedAt: '2026-08-13',
     stageIndex: 0, // just submitted
-    stageDates: ['Nov 08, 2024 · 09:12', null, null, null, null],
+    stageDates: ['Aug 13, 2026 · 09:12', null, null, null, null],
     status: 'Submitted',
     statusTone: 'neutral',
     handledBy: 'Awaiting Sourcing pickup',
     vendorId: null,
     recordRef: null,
+    recordUnavailableReason: 'Awaiting Sourcing pickup',
+  },
+  // --- Reconciled against the supplier portal's SUPPLIER_ACCOUNTS roster
+  // (src/data/supplier.tsx) — every supplier with a live account traces back
+  // to a request here, so "every product request you've raised" is actually
+  // true instead of silently dropping the ones that reached invitation.
+  {
+    ref: 'PR-8901',
+    product: 'Specialty industrial chemicals & solvents supply',
+    category: 'Chemicals & Materials',
+    preferredVendor: 'Aster Chemicals',
+    budget: '₹1.2 Cr',
+    raisedOn: 'Jul 26, 2026',
+    raisedAt: '2026-07-26',
+    stageIndex: 3, // in supplier onboarding — application submitted Aug 02, now under review
+    stageDates: ['Jul 26, 2026 · 10:00', 'Jul 26, 2026 · 15:40', 'Jul 29, 2026 · 09:00', 'Aug 02, 2026 · 09:00', null],
+    status: 'Onboarding in Progress',
+    statusTone: 'warning',
+    handledBy: 'Sarah Jenkins · IT/Security',
+    vendorId: null,
+    recordRef: 'APP-2024-08972',
+  },
+  {
+    ref: 'PR-8842',
+    product: 'Freight & logistics services — Mumbai/Pune regional lanes',
+    category: 'Freight & Logistics',
+    preferredVendor: 'GlobeTrek Logistics',
+    budget: '₹85 L',
+    raisedOn: 'Jul 22, 2026',
+    raisedAt: '2026-07-22',
+    stageIndex: 3, // in supplier onboarding — application submitted Jul 27, now under review
+    stageDates: ['Jul 22, 2026 · 11:00', 'Jul 22, 2026 · 16:10', 'Jul 24, 2026 · 09:30', 'Jul 27, 2026 · 09:00', null],
+    status: 'Onboarding in Progress',
+    statusTone: 'warning',
+    handledBy: 'Sarah Jenkins · IT/Security',
+    vendorId: null,
+    recordRef: 'APP-2024-08841',
+  },
+  {
+    ref: 'PR-8988',
+    product: 'Catering & pantry food-supply contract',
+    category: 'Food & Beverage',
+    preferredVendor: 'Meridian Foods',
+    budget: '₹35 L',
+    raisedOn: 'Aug 07, 2026',
+    raisedAt: '2026-08-07',
+    stageIndex: 3, // supplier picked up the invitation and is mid-onboarding, application not yet submitted
+    stageDates: ['Aug 07, 2026 · 09:30', 'Aug 07, 2026 · 14:00', 'Aug 07, 2026 · 14:30', 'Aug 08, 2026 · 10:00', null],
+    status: 'Onboarding in Progress',
+    statusTone: 'warning',
+    handledBy: 'Meridian Foods (supplier)',
+    vendorId: null,
+    recordRef: 'APP-2024-08990',
+  },
+  {
+    ref: 'PR-8993',
+    product: 'Automotive spare parts — replacement inventory',
+    category: 'Automotive',
+    preferredVendor: 'Pinnacle Auto Parts',
+    budget: '₹28 L',
+    raisedOn: 'Jul 26, 2026',
+    raisedAt: '2026-07-26',
+    stageIndex: 2, // invitation sent — declined the day after, before submitting
+    stageDates: ['Jul 26, 2026 · 10:15', 'Jul 26, 2026 · 15:00', 'Jul 27, 2026 · 09:00', null, null],
+    status: 'Declined',
+    statusTone: 'error',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Invitation declined — no record was created',
+  },
+  {
+    ref: 'PR-8994',
+    product: 'Freight forwarding — expedited domestic routes',
+    category: 'Freight & Logistics',
+    preferredVendor: 'Orbit Freight',
+    budget: '₹45 L',
+    raisedOn: 'Jul 18, 2026',
+    raisedAt: '2026-07-18',
+    stageIndex: 2, // invitation sent — link expired unused 7 days after being sent (Jul 19 + 7 = Jul 26)
+    stageDates: ['Jul 18, 2026 · 09:00', 'Jul 18, 2026 · 14:20', 'Jul 19, 2026 · 09:00', null, null],
+    status: 'Invitation Expired',
+    statusTone: 'error',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Invitation expired — no record was created',
+  },
+  // --- Re-raised by Sourcing after the invitation above fell through. Same
+  // need, a fresh attempt at a supplier — linked back via parentRef rather
+  // than replacing the original, so the decline/expiry stays on record.
+  {
+    ref: 'PR-9012',
+    product: 'Automotive spare parts — replacement inventory',
+    category: 'Automotive',
+    preferredVendor: 'Not specified',
+    budget: '₹28 L',
+    raisedOn: 'Jul 29, 2026',
+    raisedAt: '2026-07-29',
+    stageIndex: 1, // picked by sourcing — re-sourcing an alternate supplier
+    stageDates: ['Jul 29, 2026 · 09:00', 'Jul 29, 2026 · 13:30', null, null, null],
+    status: 'With Sourcing',
+    statusTone: 'info',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Awaiting supplier invite',
+    parentRef: 'PR-8993',
+  },
+  {
+    ref: 'PR-9013',
+    product: 'Freight forwarding — expedited domestic routes',
+    category: 'Freight & Logistics',
+    preferredVendor: 'Not specified',
+    budget: '₹45 L',
+    raisedOn: 'Jul 27, 2026',
+    raisedAt: '2026-07-27',
+    stageIndex: 1, // picked by sourcing — raised the day after the original invitation expired
+    stageDates: ['Jul 27, 2026 · 09:00', 'Jul 27, 2026 · 12:15', null, null, null],
+    status: 'With Sourcing',
+    statusTone: 'info',
+    handledBy: 'Anita Rao · Procurement',
+    vendorId: null,
+    recordRef: null,
+    recordUnavailableReason: 'Awaiting supplier invite',
+    parentRef: 'PR-8994',
   },
 ] satisfies ProductRequest[])
   // Newest raised request first.
