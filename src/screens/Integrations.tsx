@@ -14,7 +14,7 @@ import { AppShell } from '../components/shells/AppShell';
 
 // --- Types & data (would come from your API layer) ------------------------
 
-type HealthStatus = 'Healthy' | 'Degraded' | 'Failing' | 'Unproven';
+export type HealthStatus = 'Healthy' | 'Degraded' | 'Failing' | 'Unproven';
 type AlertTone = 'amber' | 'red';
 
 interface Stat {
@@ -61,7 +61,7 @@ const ALERT_TEXT: Record<AlertTone, string> = {
   red: 'text-status-red',
 };
 
-const INTEGRATIONS: Integration[] = [
+export const INTEGRATIONS: Integration[] = [
   {
     name: 'Stripe Identity',
     subtitle: 'Identity & KYC verification',

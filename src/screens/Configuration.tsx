@@ -22,7 +22,7 @@ interface PolicyDecision {
   rationale: string;
 }
 
-const POLICY_DECISIONS: PolicyDecision[] = [
+export const POLICY_DECISIONS: PolicyDecision[] = [
   {
     key: 'TRANSFER_TIMEOUT_ACTION',
     description:
