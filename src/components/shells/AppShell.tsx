@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { SideNav } from '../SideNav';
 import { Icon } from '../Icon';
 import { PoweredBy } from '../PoweredBy';
-import { useRole, ROLE_DEFS, canSeeSection } from '../../data/roles';
+import { useRole, ROLE_DEFS, canSeeSection, type AppRole } from '../../data/roles';
 
 /**
  * Internal app layout: fixed sidebar + main content column.
@@ -13,14 +13,21 @@ import { useRole, ROLE_DEFS, canSeeSection } from '../../data/roles';
  * the content is replaced with an "Access restricted" panel — the sidebar stays,
  * so the user can switch persona back. Screens whose access is governed some other
  * way (e.g. the record detail, gated per-tab) pass `gate={false}`.
+ *
+ * `access` adds a stricter, screen-specific check on top of the section gate,
+ * for screens that sit under a section most roles can see but perform an action
+ * only some may take (e.g. Send Invitation under Suppliers). The sidebar still
+ * highlights `activeNav`; `access.label` names the screen in the denied panel.
  */
 export function AppShell({
   activeNav,
   gate = true,
+  access,
   children,
 }: {
   activeNav?: string;
   gate?: boolean;
+  access?: { check: (role: AppRole) => boolean; label: string };
   children: ReactNode;
 }) {
   const { role, authed, isImpersonating, viewAs } = useRole();
@@ -28,14 +35,17 @@ export function AppShell({
   // RBAC is bound to a signed-in identity: no session → sign-in screen.
   if (!authed) return <Navigate to="/sign-in" replace />;
 
-  const denied = gate && !!activeNav && !canSeeSection(role, activeNav);
+  const sectionDenied = gate && !!activeNav && !canSeeSection(role, activeNav);
+  const accessDenied = !!access && !access.check(role);
+  const denied = sectionDenied || accessDenied;
+  const deniedLabel = sectionDenied ? activeNav! : access?.label ?? '';
 
   return (
     <div className="bg-background flex w-full min-h-screen font-sans">
       <SideNav activeLabel={activeNav} />
       <main className="w-full md:pl-64 flex flex-col min-h-screen">
         {isImpersonating && <ImpersonationBanner roleLabel={ROLE_DEFS[role].label} onExit={() => viewAs(null)} />}
-        {denied ? <AccessRestricted section={activeNav!} roleLabel={ROLE_DEFS[role].label} /> : children}
+        {denied ? <AccessRestricted section={deniedLabel} roleLabel={ROLE_DEFS[role].label} /> : children}
         <PoweredBy className="mt-auto border-t border-border-hairline" />
       </main>
     </div>
