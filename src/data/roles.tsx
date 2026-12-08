@@ -196,6 +196,15 @@ export function canSeeBankDetails(role: AppRole): boolean {
   return BANK_DETAIL_ROLES.includes(role);
 }
 
+// Action gate: inviting a supplier is Procurement's job. Deliberately tied to
+// the 'Send Invitation' nav leaf rather than a separate role list, so the
+// sidebar entry and every in-screen invite shortcut can never disagree. Call
+// this instead of matching the nav label at each call site.
+const INVITE_NAV_LABEL = 'Send Invitation';
+export function canInviteSupplier(role: AppRole): boolean {
+  return canSeeNav(role, INVITE_NAV_LABEL);
+}
+
 // --- Context ---------------------------------------------------------------
 
 interface RoleContextValue {

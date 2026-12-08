@@ -7,7 +7,7 @@ import { Badge, type BadgeTone } from '../components/Badge';
 import { Field } from '../components/Field';
 import { AppShell } from '../components/shells/AppShell';
 import { useOnboarding } from '../data/onboardingProgress';
-import { useRole, canSeeNav } from '../data/roles';
+import { useRole, canInviteSupplier } from '../data/roles';
 
 /**
  * Suppliers Directory — data directory / list dashboard.
@@ -201,12 +201,10 @@ function SupplierCard({ supplier }: { supplier: Supplier }) {
 export default function SuppliersDirectory() {
   const navigate = useNavigate();
   const { role } = useRole();
-  // Inviting a supplier is Procurement's job, not every role that can view the
-  // directory — a Requestor could see and raise suppliers here but has no
-  // 'Send Invitation' nav access, so these two invite-flow buttons shouldn't
-  // be a shortcut around that. Reuses the same nav whitelist SideNav checks,
-  // so a role that can't invite here can't invite anywhere.
-  const canInvite = canSeeNav(role, 'Send Invitation');
+  // Every role with Suppliers access can view this directory, but only roles
+  // that may invite get the invite-flow shortcuts (hides the buttons only; the
+  // invite screens themselves are not gated here).
+  const canInvite = canInviteSupplier(role);
 
   return (
     <AppShell activeNav="Suppliers">
