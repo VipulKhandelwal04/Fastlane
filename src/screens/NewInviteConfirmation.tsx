@@ -1,10 +1,12 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from '../components/Icon';
 import { Card } from '../components/Card';
 import { Badge } from '../components/Badge';
 import { Field } from '../components/Field';
 import { Button } from '../components/Button';
 import { AuthShell } from '../components/shells/AuthShell';
+import { AppShell } from '../components/shells/AppShell';
+import { useRole, canInviteSupplier } from '../data/roles';
 
 const SENT_POINTS = [
   { icon: 'mail', text: 'Vendor receives a secure onboarding link' },
@@ -94,6 +96,19 @@ export default function NewInviteConfirmation() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const sent = (state ?? {}) as SentInvite;
+  const { role, authed } = useRole();
+
+  // AuthShell is a public entry layout with no session or role check, so this
+  // post-send screen guards itself: no session → sign-in; a role that can't
+  // invite → the standard in-app "Access restricted" panel.
+  if (!authed) return <Navigate to="/sign-in" replace />;
+  if (!canInviteSupplier(role)) {
+    return (
+      <AppShell activeNav="Suppliers" access={{ check: canInviteSupplier, label: 'Send Invitation' }}>
+        {null}
+      </AppShell>
+    );
+  }
 
   // Reflect what was actually sent; fall back to placeholders when reached directly.
   const company = sent.company || 'the vendor';

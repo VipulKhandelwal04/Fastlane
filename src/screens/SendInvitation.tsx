@@ -8,6 +8,7 @@ import { SelectField } from '../components/SelectField';
 import { TextAreaField } from '../components/TextAreaField';
 import { AiCard } from '../components/AiCard';
 import { AppShell } from '../components/shells/AppShell';
+import { canInviteSupplier } from '../data/roles';
 
 /**
  * Send Invitation — internal staff form to source a new vendor or invite an
@@ -154,7 +155,9 @@ export default function SendInvitation() {
   };
 
   return (
-    <AppShell activeNav="Suppliers">
+    // Gate the screen itself, not just the links to it: the route is reachable by
+    // URL, and every role with Suppliers access would otherwise pass the shell gate.
+    <AppShell activeNav="Suppliers" access={{ check: canInviteSupplier, label: 'Send Invitation' }}>
       <div className="flex-1 overflow-y-auto w-full max-w-[1040px] mx-auto px-margin-mobile md:px-margin-desktop py-8 md:py-12 flex flex-col gap-8">
         {/* Page header */}
         <div>
